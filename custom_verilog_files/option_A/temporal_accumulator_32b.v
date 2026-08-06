@@ -9,10 +9,10 @@ module temporal_accumulator_32b(input wire clk,
             final_mac_out <= 32'sd0;
         end
         else if(clear_acc) begin
-            final_mac_out <= {4{tree_sum_in[27]},tree_sum_in};
+            final_mac_out <= {{4{tree_sum_in[27]}},tree_sum_in};
         end
         else begin
-            final_mac_out <= final_mac_out + {4{tree_sum_in[27]},tree_sum_in};
+            final_mac_out <= final_mac_out + {{4{tree_sum_in[27]}},tree_sum_in};
         end
     end
 

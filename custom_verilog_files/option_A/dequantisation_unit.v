@@ -1,4 +1,4 @@
-`timescale 1ns / 1ps
+`include "dummy_ips.v"
 
 module dequantization_unit (
     input  wire               clk,
@@ -14,7 +14,7 @@ module dequantization_unit (
     output reg                valid_out          // Handshake signal for the next layer
 );
 
-    // Internal wires connecting the IP blocks
+    // Internal wires connecting the IP block-s
     wire [15:0] float_converted_sum; 
     wire [15:0] combined_scale;
     wire [15:0] fp_product;
