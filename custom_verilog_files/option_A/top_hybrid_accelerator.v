@@ -5,7 +5,6 @@
 `include "temporal_accumulator_32b.v"
 `include "dequantisation_unit.v"
 
-
 module top_hybrid_accelerator(
     input  wire clk,   //exactly same as just writing input clk;
     input  wire rst_n,
