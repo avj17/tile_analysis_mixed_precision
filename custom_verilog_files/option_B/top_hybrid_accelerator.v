@@ -60,7 +60,7 @@ module top_hybrid_accelerator(
     // Stage 1: Decode
     memory_payload_decoder u_decoder (
         .clk(clk),
-        .reset(~rst_n),                 // Inverting active-low reset to active-high for decoder
+        .reset(rst_n),                 // Inverting active-low reset to active-high for decoder
         .data_in(sram_payload[255:0]),  // Slicing the bottom 256 bits for weights
         .scale(sram_payload[271:256]),  // Slicing the next 16 bits for scale
         .tag_in(sram_payload[273:272]), // Slicing the top 2 bits for the tag

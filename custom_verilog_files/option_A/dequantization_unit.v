@@ -18,7 +18,6 @@ module dequantization_unit (
     wire [15:0] float_converted_sum; 
     wire [15:0] combined_scale;
     wire [15:0] fp_product;
-    
 
     
     // 1. Convert INT32 to FP16

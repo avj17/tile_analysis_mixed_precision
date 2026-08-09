@@ -4,7 +4,7 @@ module temporal_accumulator_32b(input wire clk,
                                 input wire signed[27:0] tree_sum_in,
                                 output reg signed[31:0] final_mac_out);
 
-    always@(posedge clk) begin
+    always@(posedge clk or negedge rst_n) begin
         if(!rst_n) begin
             final_mac_out <= 32'sd0;
         end

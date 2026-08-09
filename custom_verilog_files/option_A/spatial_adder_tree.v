@@ -1,3 +1,4 @@
+
 module spatial_adder_tree(
     input  wire        [383:0] mac_products_flat, // Single flat vector from MAC array
     output wire signed [27:0]  tree_sum
