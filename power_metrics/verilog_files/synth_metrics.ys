@@ -1,0 +1,38 @@
+# 1. Synthesize the baseline BF16 Multiplier
+read_verilog mac_bf16_baseline.v
+hierarchy -check -top mac_bf16_baseline
+synth
+abc -g AND,NAND,OR,NOR,XOR,XNOR
+stat
+design -reset
+
+# 2. Synthesize the INT16 MAC
+read_verilog mac_int16.v
+hierarchy -check -top mac_int16
+synth
+abc -g AND,NAND,OR,NOR,XOR,XNOR
+stat
+design -reset
+
+# 3. Synthesize the INT8 MAC
+read_verilog mac_int8.v
+hierarchy -check -top mac_int8
+synth
+abc -g AND,NAND,OR,NOR,XOR,XNOR
+stat
+design -reset
+
+# 4. Synthesize the INT4 MAC
+read_verilog mac_int4.v
+hierarchy -check -top mac_int4
+synth
+abc -g AND,NAND,OR,NOR,XOR,XNOR
+stat
+design -reset
+
+# 5. Synthesize the INT2 MAC
+read_verilog mac_int2.v
+hierarchy -check -top mac_int2
+synth
+abc -g AND,NAND,OR,NOR,XOR,XNOR
+stat
