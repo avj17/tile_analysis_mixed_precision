@@ -4,25 +4,22 @@ module accelerator_top (
     input  wire clk,
     input  wire rst_n,
     
-    // Control Signals
     input  wire clear_acc,      
     input  wire acc_enable,     
     input  wire apply_relu,     
     
-    // External Memory Interfaces (Launch Boundary)
-    input  wire [255:0] bf16_weights_in, // 16x BF16 Weight Tile
-    input  wire [255:0] bf16_acts_in,    // 16x BF16 Activation Tile
+    input  wire [255:0] bf16_weights_in, 
+    input  wire [255:0] bf16_acts_in,    
     
-    // Final Output to Memory (Capture Boundary)
-    output wire [15:0]  bf16_final_out   // Back to BF16 for next layer
+    output wire [15:0]  bf16_final_out   
 );
 
     // ==========================================
-    // STAGE 1: BFP Conversion & Tagging (Combinational)
+    // STAGE 1: BFP Conversion & 16x Independent Tagging (Combinational)
     // ==========================================
     wire [255:0] int16_weights_flat;
     wire [7:0]   weight_shared_exp;
-    wire [1:0]   precision_tag; 
+    wire [31:0]  precision_tags_flat; // 16 tags x 2 bits = 32 bits
     
     bf16_to_int16_tile_converter u_weight_prep (
         .bf16_tile_in(bf16_weights_in),
@@ -30,17 +27,21 @@ module accelerator_top (
         .shared_exponent_out(weight_shared_exp)
     );
 
-    // Assuming you have a top-level wrapper or modified tagger that takes the tile 
-    // and outputs the master tag. Using a master tag for the 16-lane tile:
-    lzd_precision_tagger u_master_tagger (
-        .int16_in(int16_weights_flat[15:0]), // Example: Tagging based on first weight (Needs expansion for block-level tagging)
-        .tag_out(precision_tag)
-    );
+    // Generate 16 independent LZDs (One for each weight)
+    genvar t;
+    generate
+        for (t = 0; t < 16; t = t + 1) begin : taggers
+            lzd_precision_tagger u_tagger (
+                .int16_in(int16_weights_flat[(t*16)+15 : t*16]),
+                .tag_out(precision_tags_flat[(t*2)+1 : t*2])
+            );
+        end
+    endgenerate
 
     wire [127:0] int8_acts_flat;
     wire [7:0]   act_shared_exp;
 
-    activation_quantizer u_act_prep (
+    activation_quantiser u_act_prep (
         .bf16_acts_flat(bf16_acts_in),
         .int8_acts_flat(int8_acts_flat),
         .act_shared_exp(act_shared_exp)
@@ -49,35 +50,26 @@ module accelerator_top (
     // ==========================================
     // THE LAUNCH FLIP-FLOPS (Data Gating Barrier)
     // ==========================================
-    reg [255:0] reg_w_int2, reg_w_int4, reg_w_int8, reg_w_int16;
-    reg [127:0] reg_a_int2, reg_a_int4, reg_a_int8, reg_a_int16;
-    
-    // Pass-through registers for exponents (to keep them synced with data)
-    reg [7:0] reg_w_exp, reg_a_exp;
+    reg [255:0] reg_w_int16;
+    reg [127:0] reg_a_int8;
+    reg [31:0]  reg_tags;      // Stores the 16 independent tags!
+    reg [7:0]   reg_w_exp, reg_a_exp;
 
     always @(posedge clk or negedge rst_n) begin
         if (!rst_n) begin
-            reg_w_int2 <= 0; reg_a_int2 <= 0;
-            reg_w_int4 <= 0; reg_a_int4 <= 0;
-            reg_w_int8 <= 0; reg_a_int8 <= 0;
-            reg_w_int16<= 0; reg_a_int16<= 0;
-            reg_w_exp  <= 0; reg_a_exp  <= 0;
+            reg_w_int16 <= 0; reg_a_int8 <= 0; reg_tags <= 0;
+            reg_w_exp   <= 0; reg_a_exp  <= 0;
         end else begin
-            reg_w_exp <= weight_shared_exp;
-            reg_a_exp <= act_shared_exp;
-            
-            case (precision_tag)
-                2'b00: begin reg_w_int2 <= int16_weights_flat; reg_a_int2 <= int8_acts_flat; end
-                2'b01: begin reg_w_int4 <= int16_weights_flat; reg_a_int4 <= int8_acts_flat; end
-                2'b10: begin reg_w_int8 <= int16_weights_flat; reg_a_int8 <= int8_acts_flat; end
-                2'b11: begin reg_w_int16<= int16_weights_flat; reg_a_int16<= int8_acts_flat; end
-                default: ; 
-            endcase
+            reg_w_int16 <= int16_weights_flat;
+            reg_a_int8  <= int8_acts_flat;
+            reg_tags    <= precision_tags_flat;
+            reg_w_exp   <= weight_shared_exp;
+            reg_a_exp   <= act_shared_exp;
         end
     end
 
     // ==========================================
-    // STAGE 2 & 3: Multipliers & Spatial Tree (Combinational)
+    // STAGE 2: 16x Independent Fat MAC Lanes (Combinational)
     // ==========================================
     wire [383:0] mac_results_flat; 
     
@@ -85,19 +77,17 @@ module accelerator_top (
     generate
         for (i = 0; i < 16; i = i + 1) begin : mac_lanes
             fat_mac_lane u_mac (
-                .wt_int16_in( (precision_tag==2'b00) ? reg_w_int2[(i*16)+15:i*16] :
-                              (precision_tag==2'b01) ? reg_w_int4[(i*16)+15:i*16] :
-                              (precision_tag==2'b10) ? reg_w_int8[(i*16)+15:i*16] :
-                                                       reg_w_int16[(i*16)+15:i*16] ),
-                .act_int8_in( (precision_tag==2'b00) ? reg_a_int2[(i*8)+7:i*8] :
-                              (precision_tag==2'b01) ? reg_a_int4[(i*8)+7:i*8] :
-                              (precision_tag==2'b10) ? reg_a_int8[(i*8)+7:i*8] :
-                                                       reg_a_int16[(i*8)+7:i*8] ),
+                .precision_tag(reg_tags[(i*2)+1 : i*2]), // Feeds the specific 2-bit tag
+                .wt_int16_in(reg_w_int16[(i*16)+15 : i*16]),
+                .act_int8_in(reg_a_int8[(i*8)+7 : i*8]),
                 .product_out(mac_results_flat[(i*24)+23 : i*24])
             );
         end
     endgenerate
 
+    // ==========================================
+    // STAGE 3: Spatial Adder Tree
+    // ==========================================
     wire signed [27:0] spatial_sum;
 
     spatial_adder_tree u_spatial_tree (
@@ -106,7 +96,7 @@ module accelerator_top (
     );
 
     // ==========================================
-    // STAGE 4: Dequantization Unit (Combinational)
+    // STAGE 4: Dequantization Unit
     // ==========================================
     wire [31:0] fp32_tile_result;
 
@@ -118,7 +108,7 @@ module accelerator_top (
     );
 
     // ==========================================
-    // STAGE 5: FP32 Accumulator (THE CAPTURE FLIP-FLOP)
+    // STAGE 5: FP32 Accumulator (CAPTURE FLIP-FLOP)
     // ==========================================
     wire [31:0] fp32_running_total;
 
@@ -132,7 +122,7 @@ module accelerator_top (
     );
 
     // ==========================================
-    // STAGE 6: Writeback & Formatter (Combinational)
+    // STAGE 6: Writeback & Formatter
     // ==========================================
     writeback_formatter u_writeback (
         .fp32_in(fp32_running_total),
