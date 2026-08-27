@@ -31,4 +31,5 @@ module mac_bf16_baseline (
 
     // Assemble output
     assign bf16_out = (exp_a == 8'd0 || exp_b == 8'd0) ? 16'd0 : {sign_res, final_exp, final_man};
+    
 endmodule
