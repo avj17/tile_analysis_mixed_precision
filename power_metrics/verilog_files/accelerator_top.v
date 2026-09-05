@@ -41,7 +41,7 @@ module accelerator_top (
     wire [127:0] int8_acts_flat;
     wire [7:0]   act_shared_exp;
 
-    activation_quantiser u_act_prep (
+    activation_quantizer u_act_prep (
         .bf16_acts_flat(bf16_acts_in),
         .int8_acts_flat(int8_acts_flat),
         .act_shared_exp(act_shared_exp)

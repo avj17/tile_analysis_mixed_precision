@@ -36,18 +36,25 @@ module tb_accelerator;
             $display("\n================ CYCLE [%0d] X-RAY TRACE ================", cycle_count);
             
             // STAGE 1: Tagging & Exponents
-            $display("[STAGE 1] BFP Quantizers");
-            $display("  -> Weight Max Exp : %0d", uut.weight_shared_exp);
-            $display("  -> Act Max Exp    : %0d", uut.act_shared_exp);
-            $display("  -> Precision Tag  : %b", uut.precision_tag);
+            $display("[STAGE 1] BFP Quantizers & Per-Weight Tags");
+            $display("  -> Weight Max Exp : %0d", uut.reg_w_exp);
+            $display("  -> Act Max Exp    : %0d", uut.reg_a_exp);
+            
+            $display("  -> Raw INT16 Weights (Binary) & Tags:");
+            for (lane = 0; lane < 16; lane = lane + 1) begin
+                $display("     L%0d: INT16=%b | Tag=%b", 
+                         lane, 
+                         uut.reg_w_int16[(lane*16)+15 -: 16], 
+                         uut.reg_tags[(lane*2)+1 -: 2]);
+            end
+            $display("");
 
             // STAGE 2: Fat MAC Lanes (Print all 16 results)
             $display("[STAGE 2] 16x Fat MAC Outputs (Raw 24-bit Integers)");
             $write("  -> ");
             for (lane = 0; lane < 16; lane = lane + 1) begin
-                // Extract 24 bits, cast to signed, and print
                 $write("L%0d:%0d ", lane, $signed(uut.mac_results_flat[(lane*24) +: 24]));
-                if (lane == 7) $write("\n  -> "); // Line break for readability
+                if (lane == 7) $write("\n  -> "); 
             end
             $display("");
 
@@ -88,15 +95,31 @@ module tb_accelerator;
 
         #10 rst_n = 1; #5;
 
-        // --- FEED TILE 0 ---
+        /// --- FEED TILE 0 (Packing lines 0 to 15 into one 256-bit bus) ---
         @(posedge clk);
-        bf16_weights_in = weight_memory[0]; bf16_acts_in = act_memory[0];
+        bf16_weights_in = {weight_memory[15][15:0], weight_memory[14][15:0], weight_memory[13][15:0], weight_memory[12][15:0],
+                           weight_memory[11][15:0], weight_memory[10][15:0], weight_memory[9][15:0],  weight_memory[8][15:0],
+                           weight_memory[7][15:0],  weight_memory[6][15:0],  weight_memory[5][15:0],  weight_memory[4][15:0],
+                           weight_memory[3][15:0],  weight_memory[2][15:0],  weight_memory[1][15:0],  weight_memory[0][15:0]};
+                           
+        bf16_acts_in    = {act_memory[15][15:0], act_memory[14][15:0], act_memory[13][15:0], act_memory[12][15:0],
+                           act_memory[11][15:0], act_memory[10][15:0], act_memory[9][15:0],  act_memory[8][15:0],
+                           act_memory[7][15:0],  act_memory[6][15:0],  act_memory[5][15:0],  act_memory[4][15:0],
+                           act_memory[3][15:0],  act_memory[2][15:0],  act_memory[1][15:0],  act_memory[0][15:0]};
         clear_acc = 1; acc_enable = 1;
 
-        // --- FEED TILE 1 ---
+        // --- FEED TILE 1 (Packing lines 16 to 31) ---
         @(posedge clk);
-        bf16_weights_in = weight_memory[1]; bf16_acts_in = act_memory[1];
-        clear_acc = 0; 
+        bf16_weights_in = {weight_memory[31][15:0], weight_memory[30][15:0], weight_memory[29][15:0], weight_memory[28][15:0],
+                           weight_memory[27][15:0], weight_memory[26][15:0], weight_memory[25][15:0], weight_memory[24][15:0],
+                           weight_memory[23][15:0], weight_memory[22][15:0], weight_memory[21][15:0], weight_memory[20][15:0],
+                           weight_memory[19][15:0], weight_memory[18][15:0], weight_memory[17][15:0], weight_memory[16][15:0]};
+                           
+        bf16_acts_in    = {act_memory[31][15:0], act_memory[30][15:0], act_memory[29][15:0], act_memory[28][15:0],
+                           act_memory[27][15:0], act_memory[26][15:0], act_memory[25][15:0], act_memory[24][15:0],
+                           act_memory[23][15:0], act_memory[22][15:0], act_memory[21][15:0], act_memory[20][15:0],
+                           act_memory[19][15:0], act_memory[18][15:0], act_memory[17][15:0], act_memory[16][15:0]};
+        clear_acc = 0;
 
         // --- FEED TILE 2 ---
         @(posedge clk);

@@ -1,5 +1,5 @@
 $date
-	Thu Aug 27 12:32:01 2026
+	Thu Aug 27 13:55:24 2026
 $end
 $version
 	Icarus Verilog
@@ -28,7 +28,7 @@ $var wire 1 ' clk $end
 $var wire 1 ( rst_n $end
 $var wire 8 - weight_shared_exp [7:0] $end
 $var wire 28 . spatial_sum [27:0] $end
-$var wire 2 / precision_tag [1:0] $end
+$var wire 32 / precision_tags_flat [31:0] $end
 $var wire 384 0 mac_results_flat [383:0] $end
 $var wire 128 1 int8_acts_flat [127:0] $end
 $var wire 256 2 int16_weights_flat [255:0] $end
@@ -37,431 +37,425 @@ $var wire 32 4 fp32_running_total [31:0] $end
 $var wire 16 5 bf16_final_out [15:0] $end
 $var wire 8 6 act_shared_exp [7:0] $end
 $var reg 8 7 reg_a_exp [7:0] $end
-$var reg 128 8 reg_a_int16 [127:0] $end
-$var reg 128 9 reg_a_int2 [127:0] $end
-$var reg 128 : reg_a_int4 [127:0] $end
-$var reg 128 ; reg_a_int8 [127:0] $end
-$var reg 8 < reg_w_exp [7:0] $end
-$var reg 256 = reg_w_int16 [255:0] $end
-$var reg 256 > reg_w_int2 [255:0] $end
-$var reg 256 ? reg_w_int4 [255:0] $end
-$var reg 256 @ reg_w_int8 [255:0] $end
+$var reg 128 8 reg_a_int8 [127:0] $end
+$var reg 32 9 reg_tags [31:0] $end
+$var reg 8 : reg_w_exp [7:0] $end
+$var reg 256 ; reg_w_int16 [255:0] $end
 $scope begin mac_lanes[0] $end
-$var parameter 2 A i $end
+$var parameter 2 < i $end
 $scope module u_mac $end
-$var wire 8 B act_int8_in [7:0] $end
-$var wire 16 C wt_int16_in [15:0] $end
-$var wire 8 D wt_i8 [7:0] $end
-$var wire 4 E wt_i4 [3:0] $end
-$var wire 2 F wt_i2 [1:0] $end
-$var wire 16 G wt_i16 [15:0] $end
-$var wire 24 H prod_i8 [23:0] $end
-$var wire 24 I prod_i4 [23:0] $end
-$var wire 24 J prod_i2 [23:0] $end
-$var wire 24 K prod_i16 [23:0] $end
-$var wire 2 L precision_tag [1:0] $end
-$var wire 8 M act_i8 [7:0] $end
-$var wire 8 N act_i4 [7:0] $end
-$var wire 8 O act_i2 [7:0] $end
-$var wire 8 P act_i16 [7:0] $end
-$var reg 24 Q product_out [23:0] $end
-$scope module lzd_inst $end
-$var wire 16 R int16_in [15:0] $end
-$var wire 15 S mag [14:0] $end
-$var reg 2 T tag_out [1:0] $end
-$upscope $end
+$var wire 8 = act_int8_in [7:0] $end
+$var wire 2 > precision_tag [1:0] $end
+$var wire 16 ? wt_int16_in [15:0] $end
+$var wire 8 @ wt_i8 [7:0] $end
+$var wire 4 A wt_i4 [3:0] $end
+$var wire 2 B wt_i2 [1:0] $end
+$var wire 16 C wt_i16 [15:0] $end
+$var wire 24 D prod_i8 [23:0] $end
+$var wire 24 E prod_i4 [23:0] $end
+$var wire 24 F prod_i2 [23:0] $end
+$var wire 24 G prod_i16 [23:0] $end
+$var wire 8 H act_i8 [7:0] $end
+$var wire 8 I act_i4 [7:0] $end
+$var wire 8 J act_i2 [7:0] $end
+$var wire 8 K act_i16 [7:0] $end
+$var reg 24 L product_out [23:0] $end
 $scope module u_mac16 $end
-$var wire 8 U act_in [7:0] $end
-$var wire 16 V wt_in [15:0] $end
-$var wire 24 W product_out [23:0] $end
+$var wire 8 M act_in [7:0] $end
+$var wire 16 N wt_in [15:0] $end
+$var wire 24 O product_out [23:0] $end
 $upscope $end
 $scope module u_mac2 $end
-$var wire 8 X act_in [7:0] $end
-$var wire 2 Y wt_in [1:0] $end
-$var wire 10 Z raw_prod [9:0] $end
-$var wire 24 [ product_out [23:0] $end
+$var wire 8 P act_in [7:0] $end
+$var wire 2 Q wt_in [1:0] $end
+$var wire 10 R raw_prod [9:0] $end
+$var wire 24 S product_out [23:0] $end
 $upscope $end
 $scope module u_mac4 $end
-$var wire 8 \ act_in [7:0] $end
-$var wire 4 ] wt_in [3:0] $end
-$var wire 12 ^ raw_prod [11:0] $end
-$var wire 24 _ product_out [23:0] $end
+$var wire 8 T act_in [7:0] $end
+$var wire 4 U wt_in [3:0] $end
+$var wire 12 V raw_prod [11:0] $end
+$var wire 24 W product_out [23:0] $end
 $upscope $end
 $scope module u_mac8 $end
-$var wire 8 ` act_in [7:0] $end
-$var wire 8 a wt_in [7:0] $end
-$var wire 16 b raw_prod [15:0] $end
-$var wire 24 c product_out [23:0] $end
+$var wire 8 X act_in [7:0] $end
+$var wire 8 Y wt_in [7:0] $end
+$var wire 16 Z raw_prod [15:0] $end
+$var wire 24 [ product_out [23:0] $end
 $upscope $end
 $upscope $end
 $upscope $end
 $scope begin mac_lanes[1] $end
-$var parameter 2 d i $end
+$var parameter 2 \ i $end
 $scope module u_mac $end
-$var wire 8 e act_int8_in [7:0] $end
-$var wire 16 f wt_int16_in [15:0] $end
-$var wire 8 g wt_i8 [7:0] $end
-$var wire 4 h wt_i4 [3:0] $end
-$var wire 2 i wt_i2 [1:0] $end
-$var wire 16 j wt_i16 [15:0] $end
-$var wire 24 k prod_i8 [23:0] $end
-$var wire 24 l prod_i4 [23:0] $end
-$var wire 24 m prod_i2 [23:0] $end
-$var wire 24 n prod_i16 [23:0] $end
-$var wire 2 o precision_tag [1:0] $end
-$var wire 8 p act_i8 [7:0] $end
-$var wire 8 q act_i4 [7:0] $end
-$var wire 8 r act_i2 [7:0] $end
-$var wire 8 s act_i16 [7:0] $end
-$var reg 24 t product_out [23:0] $end
-$scope module lzd_inst $end
-$var wire 16 u int16_in [15:0] $end
-$var wire 15 v mag [14:0] $end
-$var reg 2 w tag_out [1:0] $end
-$upscope $end
+$var wire 8 ] act_int8_in [7:0] $end
+$var wire 2 ^ precision_tag [1:0] $end
+$var wire 16 _ wt_int16_in [15:0] $end
+$var wire 8 ` wt_i8 [7:0] $end
+$var wire 4 a wt_i4 [3:0] $end
+$var wire 2 b wt_i2 [1:0] $end
+$var wire 16 c wt_i16 [15:0] $end
+$var wire 24 d prod_i8 [23:0] $end
+$var wire 24 e prod_i4 [23:0] $end
+$var wire 24 f prod_i2 [23:0] $end
+$var wire 24 g prod_i16 [23:0] $end
+$var wire 8 h act_i8 [7:0] $end
+$var wire 8 i act_i4 [7:0] $end
+$var wire 8 j act_i2 [7:0] $end
+$var wire 8 k act_i16 [7:0] $end
+$var reg 24 l product_out [23:0] $end
 $scope module u_mac16 $end
-$var wire 8 x act_in [7:0] $end
-$var wire 16 y wt_in [15:0] $end
-$var wire 24 z product_out [23:0] $end
+$var wire 8 m act_in [7:0] $end
+$var wire 16 n wt_in [15:0] $end
+$var wire 24 o product_out [23:0] $end
 $upscope $end
 $scope module u_mac2 $end
-$var wire 8 { act_in [7:0] $end
-$var wire 2 | wt_in [1:0] $end
-$var wire 10 } raw_prod [9:0] $end
-$var wire 24 ~ product_out [23:0] $end
+$var wire 8 p act_in [7:0] $end
+$var wire 2 q wt_in [1:0] $end
+$var wire 10 r raw_prod [9:0] $end
+$var wire 24 s product_out [23:0] $end
 $upscope $end
 $scope module u_mac4 $end
-$var wire 8 !" act_in [7:0] $end
-$var wire 4 "" wt_in [3:0] $end
-$var wire 12 #" raw_prod [11:0] $end
-$var wire 24 $" product_out [23:0] $end
+$var wire 8 t act_in [7:0] $end
+$var wire 4 u wt_in [3:0] $end
+$var wire 12 v raw_prod [11:0] $end
+$var wire 24 w product_out [23:0] $end
 $upscope $end
 $scope module u_mac8 $end
-$var wire 8 %" act_in [7:0] $end
-$var wire 8 &" wt_in [7:0] $end
-$var wire 16 '" raw_prod [15:0] $end
-$var wire 24 (" product_out [23:0] $end
+$var wire 8 x act_in [7:0] $end
+$var wire 8 y wt_in [7:0] $end
+$var wire 16 z raw_prod [15:0] $end
+$var wire 24 { product_out [23:0] $end
 $upscope $end
 $upscope $end
 $upscope $end
 $scope begin mac_lanes[2] $end
-$var parameter 3 )" i $end
+$var parameter 3 | i $end
 $scope module u_mac $end
-$var wire 8 *" act_int8_in [7:0] $end
-$var wire 16 +" wt_int16_in [15:0] $end
-$var wire 8 ," wt_i8 [7:0] $end
-$var wire 4 -" wt_i4 [3:0] $end
-$var wire 2 ." wt_i2 [1:0] $end
-$var wire 16 /" wt_i16 [15:0] $end
-$var wire 24 0" prod_i8 [23:0] $end
-$var wire 24 1" prod_i4 [23:0] $end
-$var wire 24 2" prod_i2 [23:0] $end
-$var wire 24 3" prod_i16 [23:0] $end
-$var wire 2 4" precision_tag [1:0] $end
-$var wire 8 5" act_i8 [7:0] $end
-$var wire 8 6" act_i4 [7:0] $end
-$var wire 8 7" act_i2 [7:0] $end
-$var wire 8 8" act_i16 [7:0] $end
-$var reg 24 9" product_out [23:0] $end
-$scope module lzd_inst $end
-$var wire 16 :" int16_in [15:0] $end
-$var wire 15 ;" mag [14:0] $end
-$var reg 2 <" tag_out [1:0] $end
-$upscope $end
+$var wire 8 } act_int8_in [7:0] $end
+$var wire 2 ~ precision_tag [1:0] $end
+$var wire 16 !" wt_int16_in [15:0] $end
+$var wire 8 "" wt_i8 [7:0] $end
+$var wire 4 #" wt_i4 [3:0] $end
+$var wire 2 $" wt_i2 [1:0] $end
+$var wire 16 %" wt_i16 [15:0] $end
+$var wire 24 &" prod_i8 [23:0] $end
+$var wire 24 '" prod_i4 [23:0] $end
+$var wire 24 (" prod_i2 [23:0] $end
+$var wire 24 )" prod_i16 [23:0] $end
+$var wire 8 *" act_i8 [7:0] $end
+$var wire 8 +" act_i4 [7:0] $end
+$var wire 8 ," act_i2 [7:0] $end
+$var wire 8 -" act_i16 [7:0] $end
+$var reg 24 ." product_out [23:0] $end
 $scope module u_mac16 $end
-$var wire 8 =" act_in [7:0] $end
-$var wire 16 >" wt_in [15:0] $end
-$var wire 24 ?" product_out [23:0] $end
+$var wire 8 /" act_in [7:0] $end
+$var wire 16 0" wt_in [15:0] $end
+$var wire 24 1" product_out [23:0] $end
 $upscope $end
 $scope module u_mac2 $end
-$var wire 8 @" act_in [7:0] $end
-$var wire 2 A" wt_in [1:0] $end
-$var wire 10 B" raw_prod [9:0] $end
-$var wire 24 C" product_out [23:0] $end
+$var wire 8 2" act_in [7:0] $end
+$var wire 2 3" wt_in [1:0] $end
+$var wire 10 4" raw_prod [9:0] $end
+$var wire 24 5" product_out [23:0] $end
 $upscope $end
 $scope module u_mac4 $end
-$var wire 8 D" act_in [7:0] $end
-$var wire 4 E" wt_in [3:0] $end
-$var wire 12 F" raw_prod [11:0] $end
-$var wire 24 G" product_out [23:0] $end
+$var wire 8 6" act_in [7:0] $end
+$var wire 4 7" wt_in [3:0] $end
+$var wire 12 8" raw_prod [11:0] $end
+$var wire 24 9" product_out [23:0] $end
 $upscope $end
 $scope module u_mac8 $end
-$var wire 8 H" act_in [7:0] $end
-$var wire 8 I" wt_in [7:0] $end
-$var wire 16 J" raw_prod [15:0] $end
-$var wire 24 K" product_out [23:0] $end
+$var wire 8 :" act_in [7:0] $end
+$var wire 8 ;" wt_in [7:0] $end
+$var wire 16 <" raw_prod [15:0] $end
+$var wire 24 =" product_out [23:0] $end
 $upscope $end
 $upscope $end
 $upscope $end
 $scope begin mac_lanes[3] $end
-$var parameter 3 L" i $end
+$var parameter 3 >" i $end
 $scope module u_mac $end
-$var wire 8 M" act_int8_in [7:0] $end
-$var wire 16 N" wt_int16_in [15:0] $end
-$var wire 8 O" wt_i8 [7:0] $end
-$var wire 4 P" wt_i4 [3:0] $end
-$var wire 2 Q" wt_i2 [1:0] $end
-$var wire 16 R" wt_i16 [15:0] $end
-$var wire 24 S" prod_i8 [23:0] $end
-$var wire 24 T" prod_i4 [23:0] $end
-$var wire 24 U" prod_i2 [23:0] $end
-$var wire 24 V" prod_i16 [23:0] $end
-$var wire 2 W" precision_tag [1:0] $end
-$var wire 8 X" act_i8 [7:0] $end
-$var wire 8 Y" act_i4 [7:0] $end
-$var wire 8 Z" act_i2 [7:0] $end
-$var wire 8 [" act_i16 [7:0] $end
-$var reg 24 \" product_out [23:0] $end
-$scope module lzd_inst $end
-$var wire 16 ]" int16_in [15:0] $end
-$var wire 15 ^" mag [14:0] $end
-$var reg 2 _" tag_out [1:0] $end
-$upscope $end
+$var wire 8 ?" act_int8_in [7:0] $end
+$var wire 2 @" precision_tag [1:0] $end
+$var wire 16 A" wt_int16_in [15:0] $end
+$var wire 8 B" wt_i8 [7:0] $end
+$var wire 4 C" wt_i4 [3:0] $end
+$var wire 2 D" wt_i2 [1:0] $end
+$var wire 16 E" wt_i16 [15:0] $end
+$var wire 24 F" prod_i8 [23:0] $end
+$var wire 24 G" prod_i4 [23:0] $end
+$var wire 24 H" prod_i2 [23:0] $end
+$var wire 24 I" prod_i16 [23:0] $end
+$var wire 8 J" act_i8 [7:0] $end
+$var wire 8 K" act_i4 [7:0] $end
+$var wire 8 L" act_i2 [7:0] $end
+$var wire 8 M" act_i16 [7:0] $end
+$var reg 24 N" product_out [23:0] $end
 $scope module u_mac16 $end
-$var wire 8 `" act_in [7:0] $end
-$var wire 16 a" wt_in [15:0] $end
-$var wire 24 b" product_out [23:0] $end
+$var wire 8 O" act_in [7:0] $end
+$var wire 16 P" wt_in [15:0] $end
+$var wire 24 Q" product_out [23:0] $end
 $upscope $end
 $scope module u_mac2 $end
-$var wire 8 c" act_in [7:0] $end
-$var wire 2 d" wt_in [1:0] $end
-$var wire 10 e" raw_prod [9:0] $end
-$var wire 24 f" product_out [23:0] $end
+$var wire 8 R" act_in [7:0] $end
+$var wire 2 S" wt_in [1:0] $end
+$var wire 10 T" raw_prod [9:0] $end
+$var wire 24 U" product_out [23:0] $end
 $upscope $end
 $scope module u_mac4 $end
-$var wire 8 g" act_in [7:0] $end
-$var wire 4 h" wt_in [3:0] $end
-$var wire 12 i" raw_prod [11:0] $end
-$var wire 24 j" product_out [23:0] $end
+$var wire 8 V" act_in [7:0] $end
+$var wire 4 W" wt_in [3:0] $end
+$var wire 12 X" raw_prod [11:0] $end
+$var wire 24 Y" product_out [23:0] $end
 $upscope $end
 $scope module u_mac8 $end
-$var wire 8 k" act_in [7:0] $end
-$var wire 8 l" wt_in [7:0] $end
-$var wire 16 m" raw_prod [15:0] $end
-$var wire 24 n" product_out [23:0] $end
+$var wire 8 Z" act_in [7:0] $end
+$var wire 8 [" wt_in [7:0] $end
+$var wire 16 \" raw_prod [15:0] $end
+$var wire 24 ]" product_out [23:0] $end
 $upscope $end
 $upscope $end
 $upscope $end
 $scope begin mac_lanes[4] $end
-$var parameter 4 o" i $end
+$var parameter 4 ^" i $end
 $scope module u_mac $end
-$var wire 8 p" act_int8_in [7:0] $end
-$var wire 16 q" wt_int16_in [15:0] $end
-$var wire 8 r" wt_i8 [7:0] $end
-$var wire 4 s" wt_i4 [3:0] $end
-$var wire 2 t" wt_i2 [1:0] $end
-$var wire 16 u" wt_i16 [15:0] $end
-$var wire 24 v" prod_i8 [23:0] $end
-$var wire 24 w" prod_i4 [23:0] $end
-$var wire 24 x" prod_i2 [23:0] $end
-$var wire 24 y" prod_i16 [23:0] $end
-$var wire 2 z" precision_tag [1:0] $end
-$var wire 8 {" act_i8 [7:0] $end
-$var wire 8 |" act_i4 [7:0] $end
-$var wire 8 }" act_i2 [7:0] $end
-$var wire 8 ~" act_i16 [7:0] $end
-$var reg 24 !# product_out [23:0] $end
-$scope module lzd_inst $end
-$var wire 16 "# int16_in [15:0] $end
-$var wire 15 ## mag [14:0] $end
-$var reg 2 $# tag_out [1:0] $end
-$upscope $end
+$var wire 8 _" act_int8_in [7:0] $end
+$var wire 2 `" precision_tag [1:0] $end
+$var wire 16 a" wt_int16_in [15:0] $end
+$var wire 8 b" wt_i8 [7:0] $end
+$var wire 4 c" wt_i4 [3:0] $end
+$var wire 2 d" wt_i2 [1:0] $end
+$var wire 16 e" wt_i16 [15:0] $end
+$var wire 24 f" prod_i8 [23:0] $end
+$var wire 24 g" prod_i4 [23:0] $end
+$var wire 24 h" prod_i2 [23:0] $end
+$var wire 24 i" prod_i16 [23:0] $end
+$var wire 8 j" act_i8 [7:0] $end
+$var wire 8 k" act_i4 [7:0] $end
+$var wire 8 l" act_i2 [7:0] $end
+$var wire 8 m" act_i16 [7:0] $end
+$var reg 24 n" product_out [23:0] $end
 $scope module u_mac16 $end
-$var wire 8 %# act_in [7:0] $end
-$var wire 16 &# wt_in [15:0] $end
-$var wire 24 '# product_out [23:0] $end
+$var wire 8 o" act_in [7:0] $end
+$var wire 16 p" wt_in [15:0] $end
+$var wire 24 q" product_out [23:0] $end
 $upscope $end
 $scope module u_mac2 $end
-$var wire 8 (# act_in [7:0] $end
-$var wire 2 )# wt_in [1:0] $end
-$var wire 10 *# raw_prod [9:0] $end
-$var wire 24 +# product_out [23:0] $end
+$var wire 8 r" act_in [7:0] $end
+$var wire 2 s" wt_in [1:0] $end
+$var wire 10 t" raw_prod [9:0] $end
+$var wire 24 u" product_out [23:0] $end
 $upscope $end
 $scope module u_mac4 $end
-$var wire 8 ,# act_in [7:0] $end
-$var wire 4 -# wt_in [3:0] $end
-$var wire 12 .# raw_prod [11:0] $end
-$var wire 24 /# product_out [23:0] $end
+$var wire 8 v" act_in [7:0] $end
+$var wire 4 w" wt_in [3:0] $end
+$var wire 12 x" raw_prod [11:0] $end
+$var wire 24 y" product_out [23:0] $end
 $upscope $end
 $scope module u_mac8 $end
-$var wire 8 0# act_in [7:0] $end
-$var wire 8 1# wt_in [7:0] $end
-$var wire 16 2# raw_prod [15:0] $end
-$var wire 24 3# product_out [23:0] $end
+$var wire 8 z" act_in [7:0] $end
+$var wire 8 {" wt_in [7:0] $end
+$var wire 16 |" raw_prod [15:0] $end
+$var wire 24 }" product_out [23:0] $end
 $upscope $end
 $upscope $end
 $upscope $end
 $scope begin mac_lanes[5] $end
-$var parameter 4 4# i $end
+$var parameter 4 ~" i $end
 $scope module u_mac $end
-$var wire 8 5# act_int8_in [7:0] $end
-$var wire 16 6# wt_int16_in [15:0] $end
-$var wire 8 7# wt_i8 [7:0] $end
-$var wire 4 8# wt_i4 [3:0] $end
-$var wire 2 9# wt_i2 [1:0] $end
-$var wire 16 :# wt_i16 [15:0] $end
-$var wire 24 ;# prod_i8 [23:0] $end
-$var wire 24 <# prod_i4 [23:0] $end
-$var wire 24 =# prod_i2 [23:0] $end
-$var wire 24 ># prod_i16 [23:0] $end
-$var wire 2 ?# precision_tag [1:0] $end
-$var wire 8 @# act_i8 [7:0] $end
-$var wire 8 A# act_i4 [7:0] $end
-$var wire 8 B# act_i2 [7:0] $end
-$var wire 8 C# act_i16 [7:0] $end
-$var reg 24 D# product_out [23:0] $end
-$scope module lzd_inst $end
-$var wire 16 E# int16_in [15:0] $end
-$var wire 15 F# mag [14:0] $end
-$var reg 2 G# tag_out [1:0] $end
-$upscope $end
+$var wire 8 !# act_int8_in [7:0] $end
+$var wire 2 "# precision_tag [1:0] $end
+$var wire 16 ## wt_int16_in [15:0] $end
+$var wire 8 $# wt_i8 [7:0] $end
+$var wire 4 %# wt_i4 [3:0] $end
+$var wire 2 &# wt_i2 [1:0] $end
+$var wire 16 '# wt_i16 [15:0] $end
+$var wire 24 (# prod_i8 [23:0] $end
+$var wire 24 )# prod_i4 [23:0] $end
+$var wire 24 *# prod_i2 [23:0] $end
+$var wire 24 +# prod_i16 [23:0] $end
+$var wire 8 ,# act_i8 [7:0] $end
+$var wire 8 -# act_i4 [7:0] $end
+$var wire 8 .# act_i2 [7:0] $end
+$var wire 8 /# act_i16 [7:0] $end
+$var reg 24 0# product_out [23:0] $end
 $scope module u_mac16 $end
-$var wire 8 H# act_in [7:0] $end
-$var wire 16 I# wt_in [15:0] $end
-$var wire 24 J# product_out [23:0] $end
+$var wire 8 1# act_in [7:0] $end
+$var wire 16 2# wt_in [15:0] $end
+$var wire 24 3# product_out [23:0] $end
 $upscope $end
 $scope module u_mac2 $end
-$var wire 8 K# act_in [7:0] $end
-$var wire 2 L# wt_in [1:0] $end
-$var wire 10 M# raw_prod [9:0] $end
-$var wire 24 N# product_out [23:0] $end
+$var wire 8 4# act_in [7:0] $end
+$var wire 2 5# wt_in [1:0] $end
+$var wire 10 6# raw_prod [9:0] $end
+$var wire 24 7# product_out [23:0] $end
 $upscope $end
 $scope module u_mac4 $end
-$var wire 8 O# act_in [7:0] $end
-$var wire 4 P# wt_in [3:0] $end
-$var wire 12 Q# raw_prod [11:0] $end
-$var wire 24 R# product_out [23:0] $end
+$var wire 8 8# act_in [7:0] $end
+$var wire 4 9# wt_in [3:0] $end
+$var wire 12 :# raw_prod [11:0] $end
+$var wire 24 ;# product_out [23:0] $end
 $upscope $end
 $scope module u_mac8 $end
-$var wire 8 S# act_in [7:0] $end
-$var wire 8 T# wt_in [7:0] $end
-$var wire 16 U# raw_prod [15:0] $end
-$var wire 24 V# product_out [23:0] $end
+$var wire 8 <# act_in [7:0] $end
+$var wire 8 =# wt_in [7:0] $end
+$var wire 16 ># raw_prod [15:0] $end
+$var wire 24 ?# product_out [23:0] $end
 $upscope $end
 $upscope $end
 $upscope $end
 $scope begin mac_lanes[6] $end
-$var parameter 4 W# i $end
+$var parameter 4 @# i $end
 $scope module u_mac $end
-$var wire 8 X# act_int8_in [7:0] $end
-$var wire 16 Y# wt_int16_in [15:0] $end
-$var wire 8 Z# wt_i8 [7:0] $end
-$var wire 4 [# wt_i4 [3:0] $end
-$var wire 2 \# wt_i2 [1:0] $end
-$var wire 16 ]# wt_i16 [15:0] $end
-$var wire 24 ^# prod_i8 [23:0] $end
-$var wire 24 _# prod_i4 [23:0] $end
-$var wire 24 `# prod_i2 [23:0] $end
-$var wire 24 a# prod_i16 [23:0] $end
-$var wire 2 b# precision_tag [1:0] $end
-$var wire 8 c# act_i8 [7:0] $end
-$var wire 8 d# act_i4 [7:0] $end
-$var wire 8 e# act_i2 [7:0] $end
-$var wire 8 f# act_i16 [7:0] $end
-$var reg 24 g# product_out [23:0] $end
-$scope module lzd_inst $end
-$var wire 16 h# int16_in [15:0] $end
-$var wire 15 i# mag [14:0] $end
-$var reg 2 j# tag_out [1:0] $end
-$upscope $end
+$var wire 8 A# act_int8_in [7:0] $end
+$var wire 2 B# precision_tag [1:0] $end
+$var wire 16 C# wt_int16_in [15:0] $end
+$var wire 8 D# wt_i8 [7:0] $end
+$var wire 4 E# wt_i4 [3:0] $end
+$var wire 2 F# wt_i2 [1:0] $end
+$var wire 16 G# wt_i16 [15:0] $end
+$var wire 24 H# prod_i8 [23:0] $end
+$var wire 24 I# prod_i4 [23:0] $end
+$var wire 24 J# prod_i2 [23:0] $end
+$var wire 24 K# prod_i16 [23:0] $end
+$var wire 8 L# act_i8 [7:0] $end
+$var wire 8 M# act_i4 [7:0] $end
+$var wire 8 N# act_i2 [7:0] $end
+$var wire 8 O# act_i16 [7:0] $end
+$var reg 24 P# product_out [23:0] $end
 $scope module u_mac16 $end
-$var wire 8 k# act_in [7:0] $end
-$var wire 16 l# wt_in [15:0] $end
-$var wire 24 m# product_out [23:0] $end
+$var wire 8 Q# act_in [7:0] $end
+$var wire 16 R# wt_in [15:0] $end
+$var wire 24 S# product_out [23:0] $end
 $upscope $end
 $scope module u_mac2 $end
-$var wire 8 n# act_in [7:0] $end
-$var wire 2 o# wt_in [1:0] $end
-$var wire 10 p# raw_prod [9:0] $end
-$var wire 24 q# product_out [23:0] $end
+$var wire 8 T# act_in [7:0] $end
+$var wire 2 U# wt_in [1:0] $end
+$var wire 10 V# raw_prod [9:0] $end
+$var wire 24 W# product_out [23:0] $end
 $upscope $end
 $scope module u_mac4 $end
-$var wire 8 r# act_in [7:0] $end
-$var wire 4 s# wt_in [3:0] $end
-$var wire 12 t# raw_prod [11:0] $end
-$var wire 24 u# product_out [23:0] $end
+$var wire 8 X# act_in [7:0] $end
+$var wire 4 Y# wt_in [3:0] $end
+$var wire 12 Z# raw_prod [11:0] $end
+$var wire 24 [# product_out [23:0] $end
 $upscope $end
 $scope module u_mac8 $end
-$var wire 8 v# act_in [7:0] $end
-$var wire 8 w# wt_in [7:0] $end
-$var wire 16 x# raw_prod [15:0] $end
-$var wire 24 y# product_out [23:0] $end
+$var wire 8 \# act_in [7:0] $end
+$var wire 8 ]# wt_in [7:0] $end
+$var wire 16 ^# raw_prod [15:0] $end
+$var wire 24 _# product_out [23:0] $end
 $upscope $end
 $upscope $end
 $upscope $end
 $scope begin mac_lanes[7] $end
-$var parameter 4 z# i $end
+$var parameter 4 `# i $end
 $scope module u_mac $end
-$var wire 8 {# act_int8_in [7:0] $end
-$var wire 16 |# wt_int16_in [15:0] $end
-$var wire 8 }# wt_i8 [7:0] $end
-$var wire 4 ~# wt_i4 [3:0] $end
-$var wire 2 !$ wt_i2 [1:0] $end
-$var wire 16 "$ wt_i16 [15:0] $end
-$var wire 24 #$ prod_i8 [23:0] $end
-$var wire 24 $$ prod_i4 [23:0] $end
-$var wire 24 %$ prod_i2 [23:0] $end
-$var wire 24 &$ prod_i16 [23:0] $end
-$var wire 2 '$ precision_tag [1:0] $end
-$var wire 8 ($ act_i8 [7:0] $end
-$var wire 8 )$ act_i4 [7:0] $end
-$var wire 8 *$ act_i2 [7:0] $end
-$var wire 8 +$ act_i16 [7:0] $end
-$var reg 24 ,$ product_out [23:0] $end
-$scope module lzd_inst $end
-$var wire 16 -$ int16_in [15:0] $end
-$var wire 15 .$ mag [14:0] $end
-$var reg 2 /$ tag_out [1:0] $end
-$upscope $end
+$var wire 8 a# act_int8_in [7:0] $end
+$var wire 2 b# precision_tag [1:0] $end
+$var wire 16 c# wt_int16_in [15:0] $end
+$var wire 8 d# wt_i8 [7:0] $end
+$var wire 4 e# wt_i4 [3:0] $end
+$var wire 2 f# wt_i2 [1:0] $end
+$var wire 16 g# wt_i16 [15:0] $end
+$var wire 24 h# prod_i8 [23:0] $end
+$var wire 24 i# prod_i4 [23:0] $end
+$var wire 24 j# prod_i2 [23:0] $end
+$var wire 24 k# prod_i16 [23:0] $end
+$var wire 8 l# act_i8 [7:0] $end
+$var wire 8 m# act_i4 [7:0] $end
+$var wire 8 n# act_i2 [7:0] $end
+$var wire 8 o# act_i16 [7:0] $end
+$var reg 24 p# product_out [23:0] $end
 $scope module u_mac16 $end
-$var wire 8 0$ act_in [7:0] $end
-$var wire 16 1$ wt_in [15:0] $end
-$var wire 24 2$ product_out [23:0] $end
+$var wire 8 q# act_in [7:0] $end
+$var wire 16 r# wt_in [15:0] $end
+$var wire 24 s# product_out [23:0] $end
 $upscope $end
 $scope module u_mac2 $end
-$var wire 8 3$ act_in [7:0] $end
-$var wire 2 4$ wt_in [1:0] $end
-$var wire 10 5$ raw_prod [9:0] $end
-$var wire 24 6$ product_out [23:0] $end
+$var wire 8 t# act_in [7:0] $end
+$var wire 2 u# wt_in [1:0] $end
+$var wire 10 v# raw_prod [9:0] $end
+$var wire 24 w# product_out [23:0] $end
 $upscope $end
 $scope module u_mac4 $end
-$var wire 8 7$ act_in [7:0] $end
-$var wire 4 8$ wt_in [3:0] $end
-$var wire 12 9$ raw_prod [11:0] $end
-$var wire 24 :$ product_out [23:0] $end
+$var wire 8 x# act_in [7:0] $end
+$var wire 4 y# wt_in [3:0] $end
+$var wire 12 z# raw_prod [11:0] $end
+$var wire 24 {# product_out [23:0] $end
 $upscope $end
 $scope module u_mac8 $end
-$var wire 8 ;$ act_in [7:0] $end
-$var wire 8 <$ wt_in [7:0] $end
-$var wire 16 =$ raw_prod [15:0] $end
-$var wire 24 >$ product_out [23:0] $end
+$var wire 8 |# act_in [7:0] $end
+$var wire 8 }# wt_in [7:0] $end
+$var wire 16 ~# raw_prod [15:0] $end
+$var wire 24 !$ product_out [23:0] $end
 $upscope $end
 $upscope $end
 $upscope $end
 $scope begin mac_lanes[8] $end
-$var parameter 5 ?$ i $end
+$var parameter 5 "$ i $end
 $scope module u_mac $end
-$var wire 8 @$ act_int8_in [7:0] $end
-$var wire 16 A$ wt_int16_in [15:0] $end
-$var wire 8 B$ wt_i8 [7:0] $end
-$var wire 4 C$ wt_i4 [3:0] $end
-$var wire 2 D$ wt_i2 [1:0] $end
-$var wire 16 E$ wt_i16 [15:0] $end
-$var wire 24 F$ prod_i8 [23:0] $end
-$var wire 24 G$ prod_i4 [23:0] $end
-$var wire 24 H$ prod_i2 [23:0] $end
-$var wire 24 I$ prod_i16 [23:0] $end
-$var wire 2 J$ precision_tag [1:0] $end
-$var wire 8 K$ act_i8 [7:0] $end
-$var wire 8 L$ act_i4 [7:0] $end
-$var wire 8 M$ act_i2 [7:0] $end
-$var wire 8 N$ act_i16 [7:0] $end
-$var reg 24 O$ product_out [23:0] $end
-$scope module lzd_inst $end
-$var wire 16 P$ int16_in [15:0] $end
-$var wire 15 Q$ mag [14:0] $end
-$var reg 2 R$ tag_out [1:0] $end
+$var wire 8 #$ act_int8_in [7:0] $end
+$var wire 2 $$ precision_tag [1:0] $end
+$var wire 16 %$ wt_int16_in [15:0] $end
+$var wire 8 &$ wt_i8 [7:0] $end
+$var wire 4 '$ wt_i4 [3:0] $end
+$var wire 2 ($ wt_i2 [1:0] $end
+$var wire 16 )$ wt_i16 [15:0] $end
+$var wire 24 *$ prod_i8 [23:0] $end
+$var wire 24 +$ prod_i4 [23:0] $end
+$var wire 24 ,$ prod_i2 [23:0] $end
+$var wire 24 -$ prod_i16 [23:0] $end
+$var wire 8 .$ act_i8 [7:0] $end
+$var wire 8 /$ act_i4 [7:0] $end
+$var wire 8 0$ act_i2 [7:0] $end
+$var wire 8 1$ act_i16 [7:0] $end
+$var reg 24 2$ product_out [23:0] $end
+$scope module u_mac16 $end
+$var wire 8 3$ act_in [7:0] $end
+$var wire 16 4$ wt_in [15:0] $end
+$var wire 24 5$ product_out [23:0] $end
 $upscope $end
+$scope module u_mac2 $end
+$var wire 8 6$ act_in [7:0] $end
+$var wire 2 7$ wt_in [1:0] $end
+$var wire 10 8$ raw_prod [9:0] $end
+$var wire 24 9$ product_out [23:0] $end
+$upscope $end
+$scope module u_mac4 $end
+$var wire 8 :$ act_in [7:0] $end
+$var wire 4 ;$ wt_in [3:0] $end
+$var wire 12 <$ raw_prod [11:0] $end
+$var wire 24 =$ product_out [23:0] $end
+$upscope $end
+$scope module u_mac8 $end
+$var wire 8 >$ act_in [7:0] $end
+$var wire 8 ?$ wt_in [7:0] $end
+$var wire 16 @$ raw_prod [15:0] $end
+$var wire 24 A$ product_out [23:0] $end
+$upscope $end
+$upscope $end
+$upscope $end
+$scope begin mac_lanes[9] $end
+$var parameter 5 B$ i $end
+$scope module u_mac $end
+$var wire 8 C$ act_int8_in [7:0] $end
+$var wire 2 D$ precision_tag [1:0] $end
+$var wire 16 E$ wt_int16_in [15:0] $end
+$var wire 8 F$ wt_i8 [7:0] $end
+$var wire 4 G$ wt_i4 [3:0] $end
+$var wire 2 H$ wt_i2 [1:0] $end
+$var wire 16 I$ wt_i16 [15:0] $end
+$var wire 24 J$ prod_i8 [23:0] $end
+$var wire 24 K$ prod_i4 [23:0] $end
+$var wire 24 L$ prod_i2 [23:0] $end
+$var wire 24 M$ prod_i16 [23:0] $end
+$var wire 8 N$ act_i8 [7:0] $end
+$var wire 8 O$ act_i4 [7:0] $end
+$var wire 8 P$ act_i2 [7:0] $end
+$var wire 8 Q$ act_i16 [7:0] $end
+$var reg 24 R$ product_out [23:0] $end
 $scope module u_mac16 $end
 $var wire 8 S$ act_in [7:0] $end
 $var wire 16 T$ wt_in [15:0] $end
@@ -487,697 +481,763 @@ $var wire 24 a$ product_out [23:0] $end
 $upscope $end
 $upscope $end
 $upscope $end
-$scope begin mac_lanes[9] $end
+$scope begin mac_lanes[10] $end
 $var parameter 5 b$ i $end
 $scope module u_mac $end
 $var wire 8 c$ act_int8_in [7:0] $end
-$var wire 16 d$ wt_int16_in [15:0] $end
-$var wire 8 e$ wt_i8 [7:0] $end
-$var wire 4 f$ wt_i4 [3:0] $end
-$var wire 2 g$ wt_i2 [1:0] $end
-$var wire 16 h$ wt_i16 [15:0] $end
-$var wire 24 i$ prod_i8 [23:0] $end
-$var wire 24 j$ prod_i4 [23:0] $end
-$var wire 24 k$ prod_i2 [23:0] $end
-$var wire 24 l$ prod_i16 [23:0] $end
-$var wire 2 m$ precision_tag [1:0] $end
+$var wire 2 d$ precision_tag [1:0] $end
+$var wire 16 e$ wt_int16_in [15:0] $end
+$var wire 8 f$ wt_i8 [7:0] $end
+$var wire 4 g$ wt_i4 [3:0] $end
+$var wire 2 h$ wt_i2 [1:0] $end
+$var wire 16 i$ wt_i16 [15:0] $end
+$var wire 24 j$ prod_i8 [23:0] $end
+$var wire 24 k$ prod_i4 [23:0] $end
+$var wire 24 l$ prod_i2 [23:0] $end
+$var wire 24 m$ prod_i16 [23:0] $end
 $var wire 8 n$ act_i8 [7:0] $end
 $var wire 8 o$ act_i4 [7:0] $end
 $var wire 8 p$ act_i2 [7:0] $end
 $var wire 8 q$ act_i16 [7:0] $end
 $var reg 24 r$ product_out [23:0] $end
-$scope module lzd_inst $end
-$var wire 16 s$ int16_in [15:0] $end
-$var wire 15 t$ mag [14:0] $end
-$var reg 2 u$ tag_out [1:0] $end
-$upscope $end
 $scope module u_mac16 $end
+$var wire 8 s$ act_in [7:0] $end
+$var wire 16 t$ wt_in [15:0] $end
+$var wire 24 u$ product_out [23:0] $end
+$upscope $end
+$scope module u_mac2 $end
 $var wire 8 v$ act_in [7:0] $end
-$var wire 16 w$ wt_in [15:0] $end
-$var wire 24 x$ product_out [23:0] $end
-$upscope $end
-$scope module u_mac2 $end
-$var wire 8 y$ act_in [7:0] $end
-$var wire 2 z$ wt_in [1:0] $end
-$var wire 10 {$ raw_prod [9:0] $end
-$var wire 24 |$ product_out [23:0] $end
+$var wire 2 w$ wt_in [1:0] $end
+$var wire 10 x$ raw_prod [9:0] $end
+$var wire 24 y$ product_out [23:0] $end
 $upscope $end
 $scope module u_mac4 $end
-$var wire 8 }$ act_in [7:0] $end
-$var wire 4 ~$ wt_in [3:0] $end
-$var wire 12 !% raw_prod [11:0] $end
-$var wire 24 "% product_out [23:0] $end
+$var wire 8 z$ act_in [7:0] $end
+$var wire 4 {$ wt_in [3:0] $end
+$var wire 12 |$ raw_prod [11:0] $end
+$var wire 24 }$ product_out [23:0] $end
 $upscope $end
 $scope module u_mac8 $end
-$var wire 8 #% act_in [7:0] $end
-$var wire 8 $% wt_in [7:0] $end
-$var wire 16 %% raw_prod [15:0] $end
-$var wire 24 &% product_out [23:0] $end
-$upscope $end
-$upscope $end
-$upscope $end
-$scope begin mac_lanes[10] $end
-$var parameter 5 '% i $end
-$scope module u_mac $end
-$var wire 8 (% act_int8_in [7:0] $end
-$var wire 16 )% wt_int16_in [15:0] $end
-$var wire 8 *% wt_i8 [7:0] $end
-$var wire 4 +% wt_i4 [3:0] $end
-$var wire 2 ,% wt_i2 [1:0] $end
-$var wire 16 -% wt_i16 [15:0] $end
-$var wire 24 .% prod_i8 [23:0] $end
-$var wire 24 /% prod_i4 [23:0] $end
-$var wire 24 0% prod_i2 [23:0] $end
-$var wire 24 1% prod_i16 [23:0] $end
-$var wire 2 2% precision_tag [1:0] $end
-$var wire 8 3% act_i8 [7:0] $end
-$var wire 8 4% act_i4 [7:0] $end
-$var wire 8 5% act_i2 [7:0] $end
-$var wire 8 6% act_i16 [7:0] $end
-$var reg 24 7% product_out [23:0] $end
-$scope module lzd_inst $end
-$var wire 16 8% int16_in [15:0] $end
-$var wire 15 9% mag [14:0] $end
-$var reg 2 :% tag_out [1:0] $end
-$upscope $end
-$scope module u_mac16 $end
-$var wire 8 ;% act_in [7:0] $end
-$var wire 16 <% wt_in [15:0] $end
-$var wire 24 =% product_out [23:0] $end
-$upscope $end
-$scope module u_mac2 $end
-$var wire 8 >% act_in [7:0] $end
-$var wire 2 ?% wt_in [1:0] $end
-$var wire 10 @% raw_prod [9:0] $end
-$var wire 24 A% product_out [23:0] $end
-$upscope $end
-$scope module u_mac4 $end
-$var wire 8 B% act_in [7:0] $end
-$var wire 4 C% wt_in [3:0] $end
-$var wire 12 D% raw_prod [11:0] $end
-$var wire 24 E% product_out [23:0] $end
-$upscope $end
-$scope module u_mac8 $end
-$var wire 8 F% act_in [7:0] $end
-$var wire 8 G% wt_in [7:0] $end
-$var wire 16 H% raw_prod [15:0] $end
-$var wire 24 I% product_out [23:0] $end
+$var wire 8 ~$ act_in [7:0] $end
+$var wire 8 !% wt_in [7:0] $end
+$var wire 16 "% raw_prod [15:0] $end
+$var wire 24 #% product_out [23:0] $end
 $upscope $end
 $upscope $end
 $upscope $end
 $scope begin mac_lanes[11] $end
-$var parameter 5 J% i $end
+$var parameter 5 $% i $end
 $scope module u_mac $end
-$var wire 8 K% act_int8_in [7:0] $end
-$var wire 16 L% wt_int16_in [15:0] $end
-$var wire 8 M% wt_i8 [7:0] $end
-$var wire 4 N% wt_i4 [3:0] $end
-$var wire 2 O% wt_i2 [1:0] $end
-$var wire 16 P% wt_i16 [15:0] $end
-$var wire 24 Q% prod_i8 [23:0] $end
-$var wire 24 R% prod_i4 [23:0] $end
-$var wire 24 S% prod_i2 [23:0] $end
-$var wire 24 T% prod_i16 [23:0] $end
-$var wire 2 U% precision_tag [1:0] $end
-$var wire 8 V% act_i8 [7:0] $end
-$var wire 8 W% act_i4 [7:0] $end
-$var wire 8 X% act_i2 [7:0] $end
-$var wire 8 Y% act_i16 [7:0] $end
-$var reg 24 Z% product_out [23:0] $end
-$scope module lzd_inst $end
-$var wire 16 [% int16_in [15:0] $end
-$var wire 15 \% mag [14:0] $end
-$var reg 2 ]% tag_out [1:0] $end
-$upscope $end
+$var wire 8 %% act_int8_in [7:0] $end
+$var wire 2 &% precision_tag [1:0] $end
+$var wire 16 '% wt_int16_in [15:0] $end
+$var wire 8 (% wt_i8 [7:0] $end
+$var wire 4 )% wt_i4 [3:0] $end
+$var wire 2 *% wt_i2 [1:0] $end
+$var wire 16 +% wt_i16 [15:0] $end
+$var wire 24 ,% prod_i8 [23:0] $end
+$var wire 24 -% prod_i4 [23:0] $end
+$var wire 24 .% prod_i2 [23:0] $end
+$var wire 24 /% prod_i16 [23:0] $end
+$var wire 8 0% act_i8 [7:0] $end
+$var wire 8 1% act_i4 [7:0] $end
+$var wire 8 2% act_i2 [7:0] $end
+$var wire 8 3% act_i16 [7:0] $end
+$var reg 24 4% product_out [23:0] $end
 $scope module u_mac16 $end
-$var wire 8 ^% act_in [7:0] $end
-$var wire 16 _% wt_in [15:0] $end
-$var wire 24 `% product_out [23:0] $end
+$var wire 8 5% act_in [7:0] $end
+$var wire 16 6% wt_in [15:0] $end
+$var wire 24 7% product_out [23:0] $end
 $upscope $end
 $scope module u_mac2 $end
-$var wire 8 a% act_in [7:0] $end
-$var wire 2 b% wt_in [1:0] $end
-$var wire 10 c% raw_prod [9:0] $end
-$var wire 24 d% product_out [23:0] $end
+$var wire 8 8% act_in [7:0] $end
+$var wire 2 9% wt_in [1:0] $end
+$var wire 10 :% raw_prod [9:0] $end
+$var wire 24 ;% product_out [23:0] $end
 $upscope $end
 $scope module u_mac4 $end
-$var wire 8 e% act_in [7:0] $end
-$var wire 4 f% wt_in [3:0] $end
-$var wire 12 g% raw_prod [11:0] $end
-$var wire 24 h% product_out [23:0] $end
+$var wire 8 <% act_in [7:0] $end
+$var wire 4 =% wt_in [3:0] $end
+$var wire 12 >% raw_prod [11:0] $end
+$var wire 24 ?% product_out [23:0] $end
 $upscope $end
 $scope module u_mac8 $end
-$var wire 8 i% act_in [7:0] $end
-$var wire 8 j% wt_in [7:0] $end
-$var wire 16 k% raw_prod [15:0] $end
-$var wire 24 l% product_out [23:0] $end
+$var wire 8 @% act_in [7:0] $end
+$var wire 8 A% wt_in [7:0] $end
+$var wire 16 B% raw_prod [15:0] $end
+$var wire 24 C% product_out [23:0] $end
 $upscope $end
 $upscope $end
 $upscope $end
 $scope begin mac_lanes[12] $end
-$var parameter 5 m% i $end
+$var parameter 5 D% i $end
 $scope module u_mac $end
-$var wire 8 n% act_int8_in [7:0] $end
-$var wire 16 o% wt_int16_in [15:0] $end
-$var wire 8 p% wt_i8 [7:0] $end
-$var wire 4 q% wt_i4 [3:0] $end
-$var wire 2 r% wt_i2 [1:0] $end
-$var wire 16 s% wt_i16 [15:0] $end
-$var wire 24 t% prod_i8 [23:0] $end
-$var wire 24 u% prod_i4 [23:0] $end
-$var wire 24 v% prod_i2 [23:0] $end
-$var wire 24 w% prod_i16 [23:0] $end
-$var wire 2 x% precision_tag [1:0] $end
-$var wire 8 y% act_i8 [7:0] $end
-$var wire 8 z% act_i4 [7:0] $end
-$var wire 8 {% act_i2 [7:0] $end
-$var wire 8 |% act_i16 [7:0] $end
-$var reg 24 }% product_out [23:0] $end
-$scope module lzd_inst $end
-$var wire 16 ~% int16_in [15:0] $end
-$var wire 15 !& mag [14:0] $end
-$var reg 2 "& tag_out [1:0] $end
-$upscope $end
+$var wire 8 E% act_int8_in [7:0] $end
+$var wire 2 F% precision_tag [1:0] $end
+$var wire 16 G% wt_int16_in [15:0] $end
+$var wire 8 H% wt_i8 [7:0] $end
+$var wire 4 I% wt_i4 [3:0] $end
+$var wire 2 J% wt_i2 [1:0] $end
+$var wire 16 K% wt_i16 [15:0] $end
+$var wire 24 L% prod_i8 [23:0] $end
+$var wire 24 M% prod_i4 [23:0] $end
+$var wire 24 N% prod_i2 [23:0] $end
+$var wire 24 O% prod_i16 [23:0] $end
+$var wire 8 P% act_i8 [7:0] $end
+$var wire 8 Q% act_i4 [7:0] $end
+$var wire 8 R% act_i2 [7:0] $end
+$var wire 8 S% act_i16 [7:0] $end
+$var reg 24 T% product_out [23:0] $end
 $scope module u_mac16 $end
-$var wire 8 #& act_in [7:0] $end
-$var wire 16 $& wt_in [15:0] $end
-$var wire 24 %& product_out [23:0] $end
+$var wire 8 U% act_in [7:0] $end
+$var wire 16 V% wt_in [15:0] $end
+$var wire 24 W% product_out [23:0] $end
 $upscope $end
 $scope module u_mac2 $end
-$var wire 8 && act_in [7:0] $end
-$var wire 2 '& wt_in [1:0] $end
-$var wire 10 (& raw_prod [9:0] $end
-$var wire 24 )& product_out [23:0] $end
+$var wire 8 X% act_in [7:0] $end
+$var wire 2 Y% wt_in [1:0] $end
+$var wire 10 Z% raw_prod [9:0] $end
+$var wire 24 [% product_out [23:0] $end
 $upscope $end
 $scope module u_mac4 $end
-$var wire 8 *& act_in [7:0] $end
-$var wire 4 +& wt_in [3:0] $end
-$var wire 12 ,& raw_prod [11:0] $end
-$var wire 24 -& product_out [23:0] $end
+$var wire 8 \% act_in [7:0] $end
+$var wire 4 ]% wt_in [3:0] $end
+$var wire 12 ^% raw_prod [11:0] $end
+$var wire 24 _% product_out [23:0] $end
 $upscope $end
 $scope module u_mac8 $end
-$var wire 8 .& act_in [7:0] $end
-$var wire 8 /& wt_in [7:0] $end
-$var wire 16 0& raw_prod [15:0] $end
-$var wire 24 1& product_out [23:0] $end
+$var wire 8 `% act_in [7:0] $end
+$var wire 8 a% wt_in [7:0] $end
+$var wire 16 b% raw_prod [15:0] $end
+$var wire 24 c% product_out [23:0] $end
 $upscope $end
 $upscope $end
 $upscope $end
 $scope begin mac_lanes[13] $end
-$var parameter 5 2& i $end
+$var parameter 5 d% i $end
 $scope module u_mac $end
-$var wire 8 3& act_int8_in [7:0] $end
-$var wire 16 4& wt_int16_in [15:0] $end
-$var wire 8 5& wt_i8 [7:0] $end
-$var wire 4 6& wt_i4 [3:0] $end
-$var wire 2 7& wt_i2 [1:0] $end
-$var wire 16 8& wt_i16 [15:0] $end
-$var wire 24 9& prod_i8 [23:0] $end
-$var wire 24 :& prod_i4 [23:0] $end
-$var wire 24 ;& prod_i2 [23:0] $end
-$var wire 24 <& prod_i16 [23:0] $end
-$var wire 2 =& precision_tag [1:0] $end
-$var wire 8 >& act_i8 [7:0] $end
-$var wire 8 ?& act_i4 [7:0] $end
-$var wire 8 @& act_i2 [7:0] $end
-$var wire 8 A& act_i16 [7:0] $end
-$var reg 24 B& product_out [23:0] $end
-$scope module lzd_inst $end
-$var wire 16 C& int16_in [15:0] $end
-$var wire 15 D& mag [14:0] $end
-$var reg 2 E& tag_out [1:0] $end
-$upscope $end
+$var wire 8 e% act_int8_in [7:0] $end
+$var wire 2 f% precision_tag [1:0] $end
+$var wire 16 g% wt_int16_in [15:0] $end
+$var wire 8 h% wt_i8 [7:0] $end
+$var wire 4 i% wt_i4 [3:0] $end
+$var wire 2 j% wt_i2 [1:0] $end
+$var wire 16 k% wt_i16 [15:0] $end
+$var wire 24 l% prod_i8 [23:0] $end
+$var wire 24 m% prod_i4 [23:0] $end
+$var wire 24 n% prod_i2 [23:0] $end
+$var wire 24 o% prod_i16 [23:0] $end
+$var wire 8 p% act_i8 [7:0] $end
+$var wire 8 q% act_i4 [7:0] $end
+$var wire 8 r% act_i2 [7:0] $end
+$var wire 8 s% act_i16 [7:0] $end
+$var reg 24 t% product_out [23:0] $end
 $scope module u_mac16 $end
-$var wire 8 F& act_in [7:0] $end
-$var wire 16 G& wt_in [15:0] $end
-$var wire 24 H& product_out [23:0] $end
+$var wire 8 u% act_in [7:0] $end
+$var wire 16 v% wt_in [15:0] $end
+$var wire 24 w% product_out [23:0] $end
 $upscope $end
 $scope module u_mac2 $end
-$var wire 8 I& act_in [7:0] $end
-$var wire 2 J& wt_in [1:0] $end
-$var wire 10 K& raw_prod [9:0] $end
-$var wire 24 L& product_out [23:0] $end
+$var wire 8 x% act_in [7:0] $end
+$var wire 2 y% wt_in [1:0] $end
+$var wire 10 z% raw_prod [9:0] $end
+$var wire 24 {% product_out [23:0] $end
 $upscope $end
 $scope module u_mac4 $end
-$var wire 8 M& act_in [7:0] $end
-$var wire 4 N& wt_in [3:0] $end
-$var wire 12 O& raw_prod [11:0] $end
-$var wire 24 P& product_out [23:0] $end
+$var wire 8 |% act_in [7:0] $end
+$var wire 4 }% wt_in [3:0] $end
+$var wire 12 ~% raw_prod [11:0] $end
+$var wire 24 !& product_out [23:0] $end
 $upscope $end
 $scope module u_mac8 $end
-$var wire 8 Q& act_in [7:0] $end
-$var wire 8 R& wt_in [7:0] $end
-$var wire 16 S& raw_prod [15:0] $end
-$var wire 24 T& product_out [23:0] $end
+$var wire 8 "& act_in [7:0] $end
+$var wire 8 #& wt_in [7:0] $end
+$var wire 16 $& raw_prod [15:0] $end
+$var wire 24 %& product_out [23:0] $end
 $upscope $end
 $upscope $end
 $upscope $end
 $scope begin mac_lanes[14] $end
-$var parameter 5 U& i $end
+$var parameter 5 && i $end
 $scope module u_mac $end
-$var wire 8 V& act_int8_in [7:0] $end
-$var wire 16 W& wt_int16_in [15:0] $end
-$var wire 8 X& wt_i8 [7:0] $end
-$var wire 4 Y& wt_i4 [3:0] $end
-$var wire 2 Z& wt_i2 [1:0] $end
-$var wire 16 [& wt_i16 [15:0] $end
-$var wire 24 \& prod_i8 [23:0] $end
-$var wire 24 ]& prod_i4 [23:0] $end
-$var wire 24 ^& prod_i2 [23:0] $end
-$var wire 24 _& prod_i16 [23:0] $end
-$var wire 2 `& precision_tag [1:0] $end
-$var wire 8 a& act_i8 [7:0] $end
-$var wire 8 b& act_i4 [7:0] $end
-$var wire 8 c& act_i2 [7:0] $end
-$var wire 8 d& act_i16 [7:0] $end
-$var reg 24 e& product_out [23:0] $end
-$scope module lzd_inst $end
-$var wire 16 f& int16_in [15:0] $end
-$var wire 15 g& mag [14:0] $end
-$var reg 2 h& tag_out [1:0] $end
-$upscope $end
+$var wire 8 '& act_int8_in [7:0] $end
+$var wire 2 (& precision_tag [1:0] $end
+$var wire 16 )& wt_int16_in [15:0] $end
+$var wire 8 *& wt_i8 [7:0] $end
+$var wire 4 +& wt_i4 [3:0] $end
+$var wire 2 ,& wt_i2 [1:0] $end
+$var wire 16 -& wt_i16 [15:0] $end
+$var wire 24 .& prod_i8 [23:0] $end
+$var wire 24 /& prod_i4 [23:0] $end
+$var wire 24 0& prod_i2 [23:0] $end
+$var wire 24 1& prod_i16 [23:0] $end
+$var wire 8 2& act_i8 [7:0] $end
+$var wire 8 3& act_i4 [7:0] $end
+$var wire 8 4& act_i2 [7:0] $end
+$var wire 8 5& act_i16 [7:0] $end
+$var reg 24 6& product_out [23:0] $end
 $scope module u_mac16 $end
-$var wire 8 i& act_in [7:0] $end
-$var wire 16 j& wt_in [15:0] $end
-$var wire 24 k& product_out [23:0] $end
+$var wire 8 7& act_in [7:0] $end
+$var wire 16 8& wt_in [15:0] $end
+$var wire 24 9& product_out [23:0] $end
 $upscope $end
 $scope module u_mac2 $end
-$var wire 8 l& act_in [7:0] $end
-$var wire 2 m& wt_in [1:0] $end
-$var wire 10 n& raw_prod [9:0] $end
-$var wire 24 o& product_out [23:0] $end
+$var wire 8 :& act_in [7:0] $end
+$var wire 2 ;& wt_in [1:0] $end
+$var wire 10 <& raw_prod [9:0] $end
+$var wire 24 =& product_out [23:0] $end
 $upscope $end
 $scope module u_mac4 $end
-$var wire 8 p& act_in [7:0] $end
-$var wire 4 q& wt_in [3:0] $end
-$var wire 12 r& raw_prod [11:0] $end
-$var wire 24 s& product_out [23:0] $end
+$var wire 8 >& act_in [7:0] $end
+$var wire 4 ?& wt_in [3:0] $end
+$var wire 12 @& raw_prod [11:0] $end
+$var wire 24 A& product_out [23:0] $end
 $upscope $end
 $scope module u_mac8 $end
-$var wire 8 t& act_in [7:0] $end
-$var wire 8 u& wt_in [7:0] $end
-$var wire 16 v& raw_prod [15:0] $end
-$var wire 24 w& product_out [23:0] $end
+$var wire 8 B& act_in [7:0] $end
+$var wire 8 C& wt_in [7:0] $end
+$var wire 16 D& raw_prod [15:0] $end
+$var wire 24 E& product_out [23:0] $end
 $upscope $end
 $upscope $end
 $upscope $end
 $scope begin mac_lanes[15] $end
-$var parameter 5 x& i $end
+$var parameter 5 F& i $end
 $scope module u_mac $end
-$var wire 8 y& act_int8_in [7:0] $end
-$var wire 16 z& wt_int16_in [15:0] $end
-$var wire 8 {& wt_i8 [7:0] $end
-$var wire 4 |& wt_i4 [3:0] $end
-$var wire 2 }& wt_i2 [1:0] $end
-$var wire 16 ~& wt_i16 [15:0] $end
-$var wire 24 !' prod_i8 [23:0] $end
-$var wire 24 "' prod_i4 [23:0] $end
-$var wire 24 #' prod_i2 [23:0] $end
-$var wire 24 $' prod_i16 [23:0] $end
-$var wire 2 %' precision_tag [1:0] $end
-$var wire 8 &' act_i8 [7:0] $end
-$var wire 8 '' act_i4 [7:0] $end
-$var wire 8 (' act_i2 [7:0] $end
-$var wire 8 )' act_i16 [7:0] $end
-$var reg 24 *' product_out [23:0] $end
-$scope module lzd_inst $end
-$var wire 16 +' int16_in [15:0] $end
-$var wire 15 ,' mag [14:0] $end
-$var reg 2 -' tag_out [1:0] $end
-$upscope $end
+$var wire 8 G& act_int8_in [7:0] $end
+$var wire 2 H& precision_tag [1:0] $end
+$var wire 16 I& wt_int16_in [15:0] $end
+$var wire 8 J& wt_i8 [7:0] $end
+$var wire 4 K& wt_i4 [3:0] $end
+$var wire 2 L& wt_i2 [1:0] $end
+$var wire 16 M& wt_i16 [15:0] $end
+$var wire 24 N& prod_i8 [23:0] $end
+$var wire 24 O& prod_i4 [23:0] $end
+$var wire 24 P& prod_i2 [23:0] $end
+$var wire 24 Q& prod_i16 [23:0] $end
+$var wire 8 R& act_i8 [7:0] $end
+$var wire 8 S& act_i4 [7:0] $end
+$var wire 8 T& act_i2 [7:0] $end
+$var wire 8 U& act_i16 [7:0] $end
+$var reg 24 V& product_out [23:0] $end
 $scope module u_mac16 $end
-$var wire 8 .' act_in [7:0] $end
-$var wire 16 /' wt_in [15:0] $end
-$var wire 24 0' product_out [23:0] $end
+$var wire 8 W& act_in [7:0] $end
+$var wire 16 X& wt_in [15:0] $end
+$var wire 24 Y& product_out [23:0] $end
 $upscope $end
 $scope module u_mac2 $end
-$var wire 8 1' act_in [7:0] $end
-$var wire 2 2' wt_in [1:0] $end
-$var wire 10 3' raw_prod [9:0] $end
-$var wire 24 4' product_out [23:0] $end
+$var wire 8 Z& act_in [7:0] $end
+$var wire 2 [& wt_in [1:0] $end
+$var wire 10 \& raw_prod [9:0] $end
+$var wire 24 ]& product_out [23:0] $end
 $upscope $end
 $scope module u_mac4 $end
-$var wire 8 5' act_in [7:0] $end
-$var wire 4 6' wt_in [3:0] $end
-$var wire 12 7' raw_prod [11:0] $end
-$var wire 24 8' product_out [23:0] $end
+$var wire 8 ^& act_in [7:0] $end
+$var wire 4 _& wt_in [3:0] $end
+$var wire 12 `& raw_prod [11:0] $end
+$var wire 24 a& product_out [23:0] $end
 $upscope $end
 $scope module u_mac8 $end
-$var wire 8 9' act_in [7:0] $end
-$var wire 8 :' wt_in [7:0] $end
-$var wire 16 ;' raw_prod [15:0] $end
-$var wire 24 <' product_out [23:0] $end
+$var wire 8 b& act_in [7:0] $end
+$var wire 8 c& wt_in [7:0] $end
+$var wire 16 d& raw_prod [15:0] $end
+$var wire 24 e& product_out [23:0] $end
 $upscope $end
+$upscope $end
+$upscope $end
+$scope begin taggers[0] $end
+$var parameter 2 f& t $end
+$scope module u_tagger $end
+$var wire 16 g& int16_in [15:0] $end
+$var wire 15 h& mag [14:0] $end
+$var reg 2 i& tag_out [1:0] $end
+$upscope $end
+$upscope $end
+$scope begin taggers[1] $end
+$var parameter 2 j& t $end
+$scope module u_tagger $end
+$var wire 16 k& int16_in [15:0] $end
+$var wire 15 l& mag [14:0] $end
+$var reg 2 m& tag_out [1:0] $end
+$upscope $end
+$upscope $end
+$scope begin taggers[2] $end
+$var parameter 3 n& t $end
+$scope module u_tagger $end
+$var wire 16 o& int16_in [15:0] $end
+$var wire 15 p& mag [14:0] $end
+$var reg 2 q& tag_out [1:0] $end
+$upscope $end
+$upscope $end
+$scope begin taggers[3] $end
+$var parameter 3 r& t $end
+$scope module u_tagger $end
+$var wire 16 s& int16_in [15:0] $end
+$var wire 15 t& mag [14:0] $end
+$var reg 2 u& tag_out [1:0] $end
+$upscope $end
+$upscope $end
+$scope begin taggers[4] $end
+$var parameter 4 v& t $end
+$scope module u_tagger $end
+$var wire 16 w& int16_in [15:0] $end
+$var wire 15 x& mag [14:0] $end
+$var reg 2 y& tag_out [1:0] $end
+$upscope $end
+$upscope $end
+$scope begin taggers[5] $end
+$var parameter 4 z& t $end
+$scope module u_tagger $end
+$var wire 16 {& int16_in [15:0] $end
+$var wire 15 |& mag [14:0] $end
+$var reg 2 }& tag_out [1:0] $end
+$upscope $end
+$upscope $end
+$scope begin taggers[6] $end
+$var parameter 4 ~& t $end
+$scope module u_tagger $end
+$var wire 16 !' int16_in [15:0] $end
+$var wire 15 "' mag [14:0] $end
+$var reg 2 #' tag_out [1:0] $end
+$upscope $end
+$upscope $end
+$scope begin taggers[7] $end
+$var parameter 4 $' t $end
+$scope module u_tagger $end
+$var wire 16 %' int16_in [15:0] $end
+$var wire 15 &' mag [14:0] $end
+$var reg 2 '' tag_out [1:0] $end
+$upscope $end
+$upscope $end
+$scope begin taggers[8] $end
+$var parameter 5 (' t $end
+$scope module u_tagger $end
+$var wire 16 )' int16_in [15:0] $end
+$var wire 15 *' mag [14:0] $end
+$var reg 2 +' tag_out [1:0] $end
+$upscope $end
+$upscope $end
+$scope begin taggers[9] $end
+$var parameter 5 ,' t $end
+$scope module u_tagger $end
+$var wire 16 -' int16_in [15:0] $end
+$var wire 15 .' mag [14:0] $end
+$var reg 2 /' tag_out [1:0] $end
+$upscope $end
+$upscope $end
+$scope begin taggers[10] $end
+$var parameter 5 0' t $end
+$scope module u_tagger $end
+$var wire 16 1' int16_in [15:0] $end
+$var wire 15 2' mag [14:0] $end
+$var reg 2 3' tag_out [1:0] $end
+$upscope $end
+$upscope $end
+$scope begin taggers[11] $end
+$var parameter 5 4' t $end
+$scope module u_tagger $end
+$var wire 16 5' int16_in [15:0] $end
+$var wire 15 6' mag [14:0] $end
+$var reg 2 7' tag_out [1:0] $end
+$upscope $end
+$upscope $end
+$scope begin taggers[12] $end
+$var parameter 5 8' t $end
+$scope module u_tagger $end
+$var wire 16 9' int16_in [15:0] $end
+$var wire 15 :' mag [14:0] $end
+$var reg 2 ;' tag_out [1:0] $end
+$upscope $end
+$upscope $end
+$scope begin taggers[13] $end
+$var parameter 5 <' t $end
+$scope module u_tagger $end
+$var wire 16 =' int16_in [15:0] $end
+$var wire 15 >' mag [14:0] $end
+$var reg 2 ?' tag_out [1:0] $end
+$upscope $end
+$upscope $end
+$scope begin taggers[14] $end
+$var parameter 5 @' t $end
+$scope module u_tagger $end
+$var wire 16 A' int16_in [15:0] $end
+$var wire 15 B' mag [14:0] $end
+$var reg 2 C' tag_out [1:0] $end
+$upscope $end
+$upscope $end
+$scope begin taggers[15] $end
+$var parameter 5 D' t $end
+$scope module u_tagger $end
+$var wire 16 E' int16_in [15:0] $end
+$var wire 15 F' mag [14:0] $end
+$var reg 2 G' tag_out [1:0] $end
 $upscope $end
 $upscope $end
 $scope module u_act_prep $end
-$var wire 256 =' bf16_acts_flat [255:0] $end
-$var reg 8 >' act_shared_exp [7:0] $end
-$var reg 8 ?' aligned_mag [7:0] $end
-$var reg 128 @' int8_acts_flat [127:0] $end
-$var reg 8 A' max_exp [7:0] $end
-$var reg 8 B' shift_amt [7:0] $end
-$var integer 32 C' i [31:0] $end
+$var wire 256 H' bf16_acts_flat [255:0] $end
+$var reg 8 I' act_shared_exp [7:0] $end
+$var reg 8 J' aligned_mag [7:0] $end
+$var reg 128 K' int8_acts_flat [127:0] $end
+$var reg 8 L' max_exp [7:0] $end
+$var reg 8 M' shift_amt [7:0] $end
+$var integer 32 N' i [31:0] $end
 $upscope $end
 $scope module u_dequant $end
-$var wire 8 D' act_shared_exp [7:0] $end
-$var wire 8 E' weight_shared_exp [7:0] $end
-$var wire 28 F' spatial_sum_in [27:0] $end
-$var reg 28 G' abs_sum [27:0] $end
-$var reg 32 H' fp32_out [31:0] $end
-$var reg 8 I' fp_exp [7:0] $end
-$var reg 23 J' fp_man [22:0] $end
-$var reg 5 K' lzc [4:0] $end
-$var reg 28 L' shifted_sum [27:0] $end
-$var reg 1 M' sign $end
-$var integer 32 N' i [31:0] $end
+$var wire 8 O' act_shared_exp [7:0] $end
+$var wire 8 P' weight_shared_exp [7:0] $end
+$var wire 28 Q' spatial_sum_in [27:0] $end
+$var reg 28 R' abs_sum [27:0] $end
+$var reg 32 S' fp32_out [31:0] $end
+$var reg 8 T' fp_exp [7:0] $end
+$var reg 23 U' fp_man [22:0] $end
+$var reg 5 V' lzc [4:0] $end
+$var reg 28 W' shifted_sum [27:0] $end
+$var reg 1 X' sign $end
+$var integer 32 Y' i [31:0] $end
 $upscope $end
 $scope module u_fp32_acc $end
 $var wire 1 " accumulate_enable $end
 $var wire 1 & clear $end
 $var wire 1 ' clk $end
-$var wire 32 O' fp32_in [31:0] $end
+$var wire 32 Z' fp32_in [31:0] $end
 $var wire 1 ( rst_n $end
-$var wire 32 P' next_fp32_sum [31:0] $end
-$var reg 32 Q' fp32_out [31:0] $end
+$var wire 32 [' next_fp32_sum [31:0] $end
+$var reg 32 \' fp32_out [31:0] $end
 $scope module u_fp32_add $end
-$var wire 32 R' a [31:0] $end
-$var wire 32 S' b [31:0] $end
-$var reg 8 T' exp_a [7:0] $end
-$var reg 8 U' exp_b [7:0] $end
-$var reg 8 V' exp_diff [7:0] $end
-$var reg 8 W' exp_s [7:0] $end
-$var reg 24 X' man_a [23:0] $end
-$var reg 24 Y' man_a_shifted [23:0] $end
-$var reg 24 Z' man_b [23:0] $end
-$var reg 24 [' man_b_shifted [23:0] $end
-$var reg 25 \' man_sum [24:0] $end
-$var reg 1 ]' sign_a $end
-$var reg 1 ^' sign_b $end
-$var reg 1 _' sign_s $end
-$var reg 32 `' sum [31:0] $end
+$var wire 32 ]' a [31:0] $end
+$var wire 32 ^' b [31:0] $end
+$var reg 8 _' exp_a [7:0] $end
+$var reg 8 `' exp_b [7:0] $end
+$var reg 8 a' exp_diff [7:0] $end
+$var reg 8 b' exp_s [7:0] $end
+$var reg 24 c' man_a [23:0] $end
+$var reg 24 d' man_a_shifted [23:0] $end
+$var reg 24 e' man_b [23:0] $end
+$var reg 24 f' man_b_shifted [23:0] $end
+$var reg 25 g' man_sum [24:0] $end
+$var reg 1 h' sign_a $end
+$var reg 1 i' sign_b $end
+$var reg 1 j' sign_s $end
+$var reg 32 k' sum [31:0] $end
 $upscope $end
-$upscope $end
-$scope module u_master_tagger $end
-$var wire 16 a' int16_in [15:0] $end
-$var wire 15 b' mag [14:0] $end
-$var reg 2 c' tag_out [1:0] $end
 $upscope $end
 $scope module u_spatial_tree $end
-$var wire 384 d' mac_results_flat [383:0] $end
-$var reg 28 e' tile_sum_out [27:0] $end
+$var wire 384 l' mac_results_flat [383:0] $end
+$var reg 28 m' tile_sum_out [27:0] $end
 $scope begin unpack[0] $end
-$var parameter 2 f' i $end
+$var parameter 2 n' i $end
 $upscope $end
 $scope begin unpack[1] $end
-$var parameter 2 g' i $end
+$var parameter 2 o' i $end
 $upscope $end
 $scope begin unpack[2] $end
-$var parameter 3 h' i $end
+$var parameter 3 p' i $end
 $upscope $end
 $scope begin unpack[3] $end
-$var parameter 3 i' i $end
+$var parameter 3 q' i $end
 $upscope $end
 $scope begin unpack[4] $end
-$var parameter 4 j' i $end
+$var parameter 4 r' i $end
 $upscope $end
 $scope begin unpack[5] $end
-$var parameter 4 k' i $end
+$var parameter 4 s' i $end
 $upscope $end
 $scope begin unpack[6] $end
-$var parameter 4 l' i $end
+$var parameter 4 t' i $end
 $upscope $end
 $scope begin unpack[7] $end
-$var parameter 4 m' i $end
+$var parameter 4 u' i $end
 $upscope $end
 $scope begin unpack[8] $end
-$var parameter 5 n' i $end
+$var parameter 5 v' i $end
 $upscope $end
 $scope begin unpack[9] $end
-$var parameter 5 o' i $end
+$var parameter 5 w' i $end
 $upscope $end
 $scope begin unpack[10] $end
-$var parameter 5 p' i $end
+$var parameter 5 x' i $end
 $upscope $end
 $scope begin unpack[11] $end
-$var parameter 5 q' i $end
+$var parameter 5 y' i $end
 $upscope $end
 $scope begin unpack[12] $end
-$var parameter 5 r' i $end
+$var parameter 5 z' i $end
 $upscope $end
 $scope begin unpack[13] $end
-$var parameter 5 s' i $end
+$var parameter 5 {' i $end
 $upscope $end
 $scope begin unpack[14] $end
-$var parameter 5 t' i $end
+$var parameter 5 |' i $end
 $upscope $end
 $scope begin unpack[15] $end
-$var parameter 5 u' i $end
+$var parameter 5 }' i $end
 $upscope $end
 $upscope $end
 $scope module u_weight_prep $end
-$var wire 256 v' bf16_tile_in [255:0] $end
-$var wire 8 w' shared_exponent_out [7:0] $end
-$var wire 8 x' max_exp [7:0] $end
-$var wire 256 y' int16_tile_out [255:0] $end
+$var wire 256 ~' bf16_tile_in [255:0] $end
+$var wire 8 !( shared_exponent_out [7:0] $end
+$var wire 8 "( max_exp [7:0] $end
+$var wire 256 #( int16_tile_out [255:0] $end
 $scope begin align_and_pack[0] $end
-$var wire 8 z' shift_amount [7:0] $end
-$var wire 16 {' int16_val [15:0] $end
-$var wire 15 |' aligned_mag [14:0] $end
-$var parameter 2 }' i $end
-$upscope $end
-$scope begin align_and_pack[1] $end
-$var wire 8 ~' shift_amount [7:0] $end
-$var wire 16 !( int16_val [15:0] $end
-$var wire 15 "( aligned_mag [14:0] $end
-$var parameter 2 #( i $end
-$upscope $end
-$scope begin align_and_pack[2] $end
 $var wire 8 $( shift_amount [7:0] $end
 $var wire 16 %( int16_val [15:0] $end
 $var wire 15 &( aligned_mag [14:0] $end
-$var parameter 3 '( i $end
+$var parameter 2 '( i $end
 $upscope $end
-$scope begin align_and_pack[3] $end
+$scope begin align_and_pack[1] $end
 $var wire 8 (( shift_amount [7:0] $end
 $var wire 16 )( int16_val [15:0] $end
 $var wire 15 *( aligned_mag [14:0] $end
-$var parameter 3 +( i $end
+$var parameter 2 +( i $end
 $upscope $end
-$scope begin align_and_pack[4] $end
+$scope begin align_and_pack[2] $end
 $var wire 8 ,( shift_amount [7:0] $end
 $var wire 16 -( int16_val [15:0] $end
 $var wire 15 .( aligned_mag [14:0] $end
-$var parameter 4 /( i $end
+$var parameter 3 /( i $end
 $upscope $end
-$scope begin align_and_pack[5] $end
+$scope begin align_and_pack[3] $end
 $var wire 8 0( shift_amount [7:0] $end
 $var wire 16 1( int16_val [15:0] $end
 $var wire 15 2( aligned_mag [14:0] $end
-$var parameter 4 3( i $end
+$var parameter 3 3( i $end
 $upscope $end
-$scope begin align_and_pack[6] $end
+$scope begin align_and_pack[4] $end
 $var wire 8 4( shift_amount [7:0] $end
 $var wire 16 5( int16_val [15:0] $end
 $var wire 15 6( aligned_mag [14:0] $end
 $var parameter 4 7( i $end
 $upscope $end
-$scope begin align_and_pack[7] $end
+$scope begin align_and_pack[5] $end
 $var wire 8 8( shift_amount [7:0] $end
 $var wire 16 9( int16_val [15:0] $end
 $var wire 15 :( aligned_mag [14:0] $end
 $var parameter 4 ;( i $end
 $upscope $end
-$scope begin align_and_pack[8] $end
+$scope begin align_and_pack[6] $end
 $var wire 8 <( shift_amount [7:0] $end
 $var wire 16 =( int16_val [15:0] $end
 $var wire 15 >( aligned_mag [14:0] $end
-$var parameter 5 ?( i $end
+$var parameter 4 ?( i $end
 $upscope $end
-$scope begin align_and_pack[9] $end
+$scope begin align_and_pack[7] $end
 $var wire 8 @( shift_amount [7:0] $end
 $var wire 16 A( int16_val [15:0] $end
 $var wire 15 B( aligned_mag [14:0] $end
-$var parameter 5 C( i $end
+$var parameter 4 C( i $end
 $upscope $end
-$scope begin align_and_pack[10] $end
+$scope begin align_and_pack[8] $end
 $var wire 8 D( shift_amount [7:0] $end
 $var wire 16 E( int16_val [15:0] $end
 $var wire 15 F( aligned_mag [14:0] $end
 $var parameter 5 G( i $end
 $upscope $end
-$scope begin align_and_pack[11] $end
+$scope begin align_and_pack[9] $end
 $var wire 8 H( shift_amount [7:0] $end
 $var wire 16 I( int16_val [15:0] $end
 $var wire 15 J( aligned_mag [14:0] $end
 $var parameter 5 K( i $end
 $upscope $end
-$scope begin align_and_pack[12] $end
+$scope begin align_and_pack[10] $end
 $var wire 8 L( shift_amount [7:0] $end
 $var wire 16 M( int16_val [15:0] $end
 $var wire 15 N( aligned_mag [14:0] $end
 $var parameter 5 O( i $end
 $upscope $end
-$scope begin align_and_pack[13] $end
+$scope begin align_and_pack[11] $end
 $var wire 8 P( shift_amount [7:0] $end
 $var wire 16 Q( int16_val [15:0] $end
 $var wire 15 R( aligned_mag [14:0] $end
 $var parameter 5 S( i $end
 $upscope $end
-$scope begin align_and_pack[14] $end
+$scope begin align_and_pack[12] $end
 $var wire 8 T( shift_amount [7:0] $end
 $var wire 16 U( int16_val [15:0] $end
 $var wire 15 V( aligned_mag [14:0] $end
 $var parameter 5 W( i $end
 $upscope $end
-$scope begin align_and_pack[15] $end
+$scope begin align_and_pack[13] $end
 $var wire 8 X( shift_amount [7:0] $end
 $var wire 16 Y( int16_val [15:0] $end
 $var wire 15 Z( aligned_mag [14:0] $end
 $var parameter 5 [( i $end
 $upscope $end
+$scope begin align_and_pack[14] $end
+$var wire 8 \( shift_amount [7:0] $end
+$var wire 16 ]( int16_val [15:0] $end
+$var wire 15 ^( aligned_mag [14:0] $end
+$var parameter 5 _( i $end
+$upscope $end
+$scope begin align_and_pack[15] $end
+$var wire 8 `( shift_amount [7:0] $end
+$var wire 16 a( int16_val [15:0] $end
+$var wire 15 b( aligned_mag [14:0] $end
+$var parameter 5 c( i $end
+$upscope $end
 $scope begin unpack[0] $end
-$var parameter 2 \( i $end
+$var parameter 2 d( i $end
 $upscope $end
 $scope begin unpack[1] $end
-$var parameter 2 ]( i $end
+$var parameter 2 e( i $end
 $upscope $end
 $scope begin unpack[2] $end
-$var parameter 3 ^( i $end
+$var parameter 3 f( i $end
 $upscope $end
 $scope begin unpack[3] $end
-$var parameter 3 _( i $end
+$var parameter 3 g( i $end
 $upscope $end
 $scope begin unpack[4] $end
-$var parameter 4 `( i $end
+$var parameter 4 h( i $end
 $upscope $end
 $scope begin unpack[5] $end
-$var parameter 4 a( i $end
+$var parameter 4 i( i $end
 $upscope $end
 $scope begin unpack[6] $end
-$var parameter 4 b( i $end
+$var parameter 4 j( i $end
 $upscope $end
 $scope begin unpack[7] $end
-$var parameter 4 c( i $end
+$var parameter 4 k( i $end
 $upscope $end
 $scope begin unpack[8] $end
-$var parameter 5 d( i $end
+$var parameter 5 l( i $end
 $upscope $end
 $scope begin unpack[9] $end
-$var parameter 5 e( i $end
+$var parameter 5 m( i $end
 $upscope $end
 $scope begin unpack[10] $end
-$var parameter 5 f( i $end
+$var parameter 5 n( i $end
 $upscope $end
 $scope begin unpack[11] $end
-$var parameter 5 g( i $end
+$var parameter 5 o( i $end
 $upscope $end
 $scope begin unpack[12] $end
-$var parameter 5 h( i $end
+$var parameter 5 p( i $end
 $upscope $end
 $scope begin unpack[13] $end
-$var parameter 5 i( i $end
+$var parameter 5 q( i $end
 $upscope $end
 $scope begin unpack[14] $end
-$var parameter 5 j( i $end
+$var parameter 5 r( i $end
 $upscope $end
 $scope begin unpack[15] $end
-$var parameter 5 k( i $end
+$var parameter 5 s( i $end
 $upscope $end
 $upscope $end
 $scope module u_writeback $end
 $var wire 1 # apply_relu $end
-$var wire 32 l( fp32_in [31:0] $end
-$var wire 16 m( truncated_upper_half [15:0] $end
-$var wire 1 n( sign $end
-$var wire 1 o( rounding_bit $end
-$var wire 16 p( rounded_bf16 [15:0] $end
-$var wire 32 q( post_relu_fp32 [31:0] $end
-$var wire 23 r( man [22:0] $end
-$var wire 8 s( exp [7:0] $end
-$var wire 16 t( bf16_out [15:0] $end
+$var wire 32 t( fp32_in [31:0] $end
+$var wire 16 u( truncated_upper_half [15:0] $end
+$var wire 1 v( sign $end
+$var wire 1 w( rounding_bit $end
+$var wire 16 x( rounded_bf16 [15:0] $end
+$var wire 32 y( post_relu_fp32 [31:0] $end
+$var wire 23 z( man [22:0] $end
+$var wire 8 {( exp [7:0] $end
+$var wire 16 |( bf16_out [15:0] $end
 $upscope $end
 $upscope $end
 $upscope $end
 $enddefinitions $end
 $comment Show the parameter values. $end
 $dumpall
-b1111 k(
-b1110 j(
-b1101 i(
-b1100 h(
-b1011 g(
-b1010 f(
-b1001 e(
-b1000 d(
-b111 c(
-b110 b(
-b101 a(
-b100 `(
-b11 _(
-b10 ^(
-b1 ](
-b0 \(
-b1111 [(
-b1110 W(
-b1101 S(
-b1100 O(
-b1011 K(
-b1010 G(
-b1001 C(
-b1000 ?(
-b111 ;(
-b110 7(
-b101 3(
-b100 /(
-b11 +(
-b10 '(
-b1 #(
-b0 }'
-b1111 u'
-b1110 t'
-b1101 s'
-b1100 r'
-b1011 q'
-b1010 p'
-b1001 o'
-b1000 n'
-b111 m'
-b110 l'
-b101 k'
-b100 j'
-b11 i'
-b10 h'
-b1 g'
-b0 f'
-b1111 x&
-b1110 U&
-b1101 2&
-b1100 m%
-b1011 J%
-b1010 '%
-b1001 b$
-b1000 ?$
-b111 z#
-b110 W#
-b101 4#
-b100 o"
-b11 L"
-b10 )"
-b1 d
-b0 A
+b1111 s(
+b1110 r(
+b1101 q(
+b1100 p(
+b1011 o(
+b1010 n(
+b1001 m(
+b1000 l(
+b111 k(
+b110 j(
+b101 i(
+b100 h(
+b11 g(
+b10 f(
+b1 e(
+b0 d(
+b1111 c(
+b1110 _(
+b1101 [(
+b1100 W(
+b1011 S(
+b1010 O(
+b1001 K(
+b1000 G(
+b111 C(
+b110 ?(
+b101 ;(
+b100 7(
+b11 3(
+b10 /(
+b1 +(
+b0 '(
+b1111 }'
+b1110 |'
+b1101 {'
+b1100 z'
+b1011 y'
+b1010 x'
+b1001 w'
+b1000 v'
+b111 u'
+b110 t'
+b101 s'
+b100 r'
+b11 q'
+b10 p'
+b1 o'
+b0 n'
+b1111 D'
+b1110 @'
+b1101 <'
+b1100 8'
+b1011 4'
+b1010 0'
+b1001 ,'
+b1000 ('
+b111 $'
+b110 ~&
+b101 z&
+b100 v&
+b11 r&
+b10 n&
+b1 j&
+b0 f&
+b1111 F&
+b1110 &&
+b1101 d%
+b1100 D%
+b1011 $%
+b1010 b$
+b1001 B$
+b1000 "$
+b111 `#
+b110 @#
+b101 ~"
+b100 ^"
+b11 >"
+b10 |
+b1 \
+b0 <
 $end
 #0
 $dumpvars
+b0 |(
+b0 {(
+b0 z(
+b0 y(
+b0 x(
+0w(
+0v(
+b0 u(
 b0 t(
-b0 s(
-b0 r(
-b0 q(
-b0 p(
-0o(
-0n(
-b0 m(
-b0 l(
+b0 b(
+b0 a(
+b0 `(
+b0 ^(
+b0 ](
+b0 \(
 b0 Z(
 b0 Y(
 b0 X(
@@ -1220,109 +1280,96 @@ b0 ((
 b0 &(
 b0 %(
 b0 $(
+b0 #(
 b0 "(
 b0 !(
 b0 ~'
-b0 |'
-b0 {'
-b0 z'
-b0 y'
-b0 x'
-b0 w'
-b0 v'
-b0 e'
-b0 d'
-b0 c'
-b0 b'
-b0 a'
-b0 `'
-x_'
-x^'
-x]'
-bx \'
-bx ['
-bx Z'
-bx Y'
-bx X'
+b0 m'
+b0 l'
+b0 k'
+xj'
+xi'
+xh'
+bx g'
+bx f'
+bx e'
+bx d'
+bx c'
+bx b'
+bx a'
+bx `'
+bx _'
+b0 ^'
+b0 ]'
+b0 \'
+b0 ['
+b0 Z'
+b11111111111111111111111111111111 Y'
+xX'
 bx W'
-bx V'
+b0 V'
 bx U'
-bx T'
+b1110011 T'
 b0 S'
-b0 R'
+bx R'
 b0 Q'
 b0 P'
 b0 O'
-b11111111111111111111111111111111 N'
-xM'
-bx L'
-b0 K'
-bx J'
-b1110011 I'
+b10000 N'
+b1 M'
+b0 L'
+b1000000010000000100000001000000010000000100000001000000010000000100000001000000010000000100000001000000010000000100000001000000 K'
+b1000000 J'
+b0 I'
 b0 H'
-bx G'
+b0 G'
 b0 F'
 b0 E'
-b0 D'
-b10000 C'
-b1 B'
+b0 C'
+b0 B'
 b0 A'
-b1000000010000000100000001000000010000000100000001000000010000000100000001000000010000000100000001000000010000000100000001000000 @'
-b1000000 ?'
+b0 ?'
 b0 >'
 b0 ='
-b0 <'
 b0 ;'
 b0 :'
 b0 9'
-b0 8'
 b0 7'
 b0 6'
 b0 5'
-b0 4'
 b0 3'
 b0 2'
 b0 1'
-b0 0'
 b0 /'
 b0 .'
 b0 -'
-b0 ,'
 b0 +'
 b0 *'
 b0 )'
-b0 ('
 b0 ''
 b0 &'
 b0 %'
-b0 $'
 b0 #'
 b0 "'
 b0 !'
-b0 ~&
 b0 }&
 b0 |&
 b0 {&
-b0 z&
 b0 y&
+b0 x&
 b0 w&
-b0 v&
 b0 u&
 b0 t&
 b0 s&
-b0 r&
 b0 q&
 b0 p&
 b0 o&
-b0 n&
 b0 m&
 b0 l&
 b0 k&
-b0 j&
 b0 i&
 b0 h&
 b0 g&
-b0 f&
 b0 e&
 b0 d&
 b0 c&
@@ -1339,6 +1386,7 @@ b0 Y&
 b0 X&
 b0 W&
 b0 V&
+b0 U&
 b0 T&
 b0 S&
 b0 R&
@@ -1353,7 +1401,6 @@ b0 J&
 b0 I&
 b0 H&
 b0 G&
-b0 F&
 b0 E&
 b0 D&
 b0 C&
@@ -1373,6 +1420,7 @@ b0 6&
 b0 5&
 b0 4&
 b0 3&
+b0 2&
 b0 1&
 b0 0&
 b0 /&
@@ -1384,7 +1432,6 @@ b0 *&
 b0 )&
 b0 (&
 b0 '&
-b0 &&
 b0 %&
 b0 $&
 b0 #&
@@ -1407,6 +1454,7 @@ b0 q%
 b0 p%
 b0 o%
 b0 n%
+b0 m%
 b0 l%
 b0 k%
 b0 j%
@@ -1415,7 +1463,6 @@ b0 h%
 b0 g%
 b0 f%
 b0 e%
-b0 d%
 b0 c%
 b0 b%
 b0 a%
@@ -1441,12 +1488,12 @@ b0 N%
 b0 M%
 b0 L%
 b0 K%
+b0 J%
 b0 I%
 b0 H%
 b0 G%
 b0 F%
 b0 E%
-b0 D%
 b0 C%
 b0 B%
 b0 A%
@@ -1475,9 +1522,9 @@ b0 +%
 b0 *%
 b0 )%
 b0 (%
+b0 '%
 b0 &%
 b0 %%
-b0 $%
 b0 #%
 b0 "%
 b0 !%
@@ -1540,9 +1587,9 @@ b0 F$
 b0 E$
 b0 D$
 b0 C$
-b0 B$
 b0 A$
 b0 @$
+b0 ?$
 b0 >$
 b0 =$
 b0 <$
@@ -1571,12 +1618,12 @@ b0 &$
 b0 %$
 b0 $$
 b0 #$
-b0 "$
 b0 !$
 b0 ~#
 b0 }#
 b0 |#
 b0 {#
+b0 z#
 b0 y#
 b0 x#
 b0 w#
@@ -1602,7 +1649,6 @@ b0 d#
 b0 c#
 b0 b#
 b0 a#
-b0 `#
 b0 _#
 b0 ^#
 b0 ]#
@@ -1611,6 +1657,7 @@ b0 [#
 b0 Z#
 b0 Y#
 b0 X#
+b0 W#
 b0 V#
 b0 U#
 b0 T#
@@ -1633,7 +1680,6 @@ b0 D#
 b0 C#
 b0 B#
 b0 A#
-b0 @#
 b0 ?#
 b0 >#
 b0 =#
@@ -1645,6 +1691,7 @@ b0 8#
 b0 7#
 b0 6#
 b0 5#
+b0 4#
 b0 3#
 b0 2#
 b0 1#
@@ -1664,7 +1711,6 @@ b0 $#
 b0 ##
 b0 "#
 b0 !#
-b0 ~"
 b0 }"
 b0 |"
 b0 {"
@@ -1679,6 +1725,7 @@ b0 s"
 b0 r"
 b0 q"
 b0 p"
+b0 o"
 b0 n"
 b0 m"
 b0 l"
@@ -1695,7 +1742,6 @@ b0 b"
 b0 a"
 b0 `"
 b0 _"
-b0 ^"
 b0 ]"
 b0 \"
 b0 ["
@@ -1713,6 +1759,7 @@ b0 P"
 b0 O"
 b0 N"
 b0 M"
+b0 L"
 b0 K"
 b0 J"
 b0 I"
@@ -1726,7 +1773,6 @@ b0 B"
 b0 A"
 b0 @"
 b0 ?"
-b0 >"
 b0 ="
 b0 <"
 b0 ;"
@@ -1747,6 +1793,7 @@ b0 -"
 b0 ,"
 b0 +"
 b0 *"
+b0 )"
 b0 ("
 b0 '"
 b0 &"
@@ -1757,7 +1804,6 @@ b0 ""
 b0 !"
 b0 ~
 b0 }
-b0 |
 b0 {
 b0 z
 b0 y
@@ -1781,6 +1827,7 @@ b0 h
 b0 g
 b0 f
 b0 e
+b0 d
 b0 c
 b0 b
 b0 a
@@ -1788,7 +1835,6 @@ b0 `
 b0 _
 b0 ^
 b0 ]
-b0 \
 b0 [
 b0 Z
 b0 Y
@@ -1815,11 +1861,11 @@ b0 E
 b0 D
 b0 C
 b0 B
+b0 A
 b0 @
 b0 ?
 b0 >
 b0 =
-b0 <
 b0 ;
 b0 :
 b0 9
@@ -1871,55 +1917,55 @@ b0 )
 0'
 1(
 #11000
-b1000000 O
-b1000000 X
-b1000000 r
-b1000000 {
-b1000000 7"
-b1000000 @"
-b1000000 Z"
-b1000000 c"
-b1000000 }"
-b1000000 (#
-b1000000 B#
-b1000000 K#
-b1000000 e#
+b1000000 J
+b1000000 P
+b1000000 j
+b1000000 p
+b1000000 ,"
+b1000000 2"
+b1000000 L"
+b1000000 R"
+b1000000 l"
+b1000000 r"
+b1000000 .#
+b1000000 4#
+b1000000 N#
+b1000000 T#
 b1000000 n#
-b1000000 *$
-b1000000 3$
-b1000000 M$
+b1000000 t#
+b1000000 0$
+b1000000 6$
+b1000000 P$
 b1000000 V$
 b1000000 p$
-b1000000 y$
-b1000000 5%
-b1000000 >%
+b1000000 v$
+b1000000 2%
+b1000000 8%
+b1000000 R%
 b1000000 X%
-b1000000 a%
-b1000000 {%
-b1000000 &&
-b1000000 @&
-b1000000 I&
-b1000000 c&
-b1000000 l&
-b1000000 ('
-b1000000 1'
-b1000000 B
-b1000000 e
-b1000000 *"
-b1000000 M"
-b1000000 p"
-b1000000 5#
-b1000000 X#
-b1000000 {#
-b1000000 @$
+b1000000 r%
+b1000000 x%
+b1000000 4&
+b1000000 :&
+b1000000 T&
+b1000000 Z&
+b1000000 =
+b1000000 ]
+b1000000 }
+b1000000 ?"
+b1000000 _"
+b1000000 !#
+b1000000 A#
+b1000000 a#
+b1000000 #$
+b1000000 C$
 b1000000 c$
-b1000000 (%
-b1000000 K%
-b1000000 n%
-b1000000 3&
-b1000000 V&
-b1000000 y&
-b1000000010000000100000001000000010000000100000001000000010000000100000001000000010000000100000001000000010000000100000001000000 9
+b1000000 %%
+b1000000 E%
+b1000000 e%
+b1000000 '&
+b1000000 G&
+b1000000010000000100000001000000010000000100000001000000010000000100000001000000010000000100000001000000010000000100000001000000 8
 b1 )
 1'
 #12000
@@ -1931,352 +1977,953 @@ b10 )
 0'
 #15000
 b11 )
-b0 ('
-b0 1'
-b0 c&
-b0 l&
-b0 @&
-b0 I&
-b0 {%
-b0 &&
-b0 X%
-b0 a%
-b0 5%
-b0 >%
-b0 p$
-b0 y$
-b0 M$
-b0 V$
-b0 *$
-b0 3$
-b0 e#
-b0 n#
-b0 B#
-b0 K#
-b0 }"
-b0 (#
-b0 Z"
-b0 c"
-b0 7"
-b0 @"
-b0 r
-b0 {
-b0 O
-b0 X
-b0 y&
-b0 V&
-b0 3&
-b0 n%
-b0 K%
-b0 (%
-b0 c$
-b0 @$
-b0 {#
-b0 X#
-b0 5#
-b0 p"
-b0 M"
-b0 *"
-b0 e
-b0 B
-b11 /
-b11 c'
-b110001000000000 b'
-b110001000000000 a'
-b110001000000000 2
-b110001000000000 y'
-b110001000000000 {'
-b1111010 X(
-b1111010 T(
-b1111010 P(
-b1111010 L(
-b1111010 H(
-b1111010 D(
-b1111010 @(
-b1111010 <(
-b1111010 8(
-b1111010 4(
-b1111010 0(
-b1111010 ,(
-b1111010 ((
-b1111010 $(
-b1111010 ~'
-b110001000000000 |'
+b11 G'
+b11 C'
+b11 ;'
+b11 /'
+b11 ''
+b11 #'
+b11 y&
+b11 q&
+b11111111000000 F'
+b1100111000000 B'
+b10010111000000 :'
+b1101101000000 .'
+b1101001100000 &'
+b110011110000 "'
+b11001000000 x&
+b10010000000 p&
+b11 ?'
+b11 7'
+b11 3'
+b11 +'
+b11 }&
+b11 u&
+b11 m&
+b11111111111111111111111111111111 /
+b11 i&
+b100000100000 >'
+b101001000000000 6'
+b100000000000000 2'
+b1111000000000 *'
+b110001000000 |&
+b11000000000000 t&
+b111110110000000 l&
+b110001000000000 h&
+b1100000001000000 E'
+b1110011001000000 A'
+b1101101001000000 9'
+b1110010011000000 -'
+b1110010110100000 %'
+b1111001100010000 !'
+b1111100111000000 w&
+b1111101110000000 o&
+b1100000001000000 a(
+b1110011001000000 ](
+b100000100000 ='
+b1101101001000000 U(
+b101001000000000 5'
+b100000000000000 1'
+b1110010011000000 I(
+b1111000000000 )'
+b1110010110100000 A(
+b1111001100010000 =(
+b110001000000 {&
+b1111100111000000 5(
+b11000000000000 s&
+b1111101110000000 -(
+b111110110000000 k&
+b110001000000000 g&
+b100000100000 Y(
+b101001000000000 Q(
+b100000000000000 M(
+b1111000000000 E(
+b110001000000 9(
+b11000000000000 1(
+b111110110000000 )(
+b1100000001000000111001100100000000001000001000001101101001000000010100100000000001000000000000001110010011000000000111100000000011100101101000001111001100010000000011000100000011111001110000000011000000000000111110111000000001111101100000000110001000000000 2
+b1100000001000000111001100100000000001000001000001101101001000000010100100000000001000000000000001110010011000000000111100000000011100101101000001111001100010000000011000100000011111001110000000011000000000000111110111000000001111101100000000110001000000000 #(
+b110001000000000 %(
+b11111111000000 b(
+b1100111000000 ^(
+b100000100000 Z(
+b10010111000000 V(
+b101001000000000 R(
+b100000000000000 N(
+b1101101000000 J(
+b1111000000000 F(
+b1101001100000 B(
+b110011110000 >(
+b110001000000 :(
+b11001000000 6(
+b11000000000000 2(
+b10010000000 .(
+b111110110000000 *(
+b110001000000000 &(
 b1111010 -
-b1111010 w'
-b1111010 x'
-b1111100 B'
-b10011000 1
-b10011000 @'
-b0 ?'
-b1111011 6
-b1111011 >'
-b1111011 A'
-b10000 C'
-b0 z'
+b1111010 !(
+b1111010 "(
+b11110000000111101110101110110111010100110000010011111111000111100001100011111111000101111101011111110110001101110000111011111010 1
+b11110000000111101110101110110111010100110000010011111111000111100001100011111111000101111101011111110110001101110000111011111010 K'
+b10000 J'
+b11 M'
+b1111111 6
+b1111111 I'
+b1111111 L'
+b10000 N'
+b0 $(
+b0 ((
+b100 ,(
+b1 0(
+b100 4(
+b11 8(
+b11 <(
+b10 @(
+b10 D(
+b10 H(
+b0 L(
+b0 P(
+b1 T(
+b11 X(
+b10 \(
+b1 `(
 1"
 1&
-b1011110111010001 $
-b1011110111010001 +
-b1011110111010001 ='
-b11110101000100 %
-b11110101000100 ,
-b11110101000100 v'
+b1011111010000001001111101111000110111110101010011011111110010011001111111010011000111101100011111011110010110001001111101111001000111110110001001011110011001110001111101011100110111111001001011011111000100110001111110101110100111110011010001011110111010001 $
+b1011111010000001001111101111000110111110101010011011111110010011001111111010011000111101100011111011110010110001001111101111001000111110110001001011110011001110001111101011100110111111001001011011111000100110001111110101110100111110011010001011110111010001 +
+b1011111010000001001111101111000110111110101010011011111110010011001111111010011000111101100011111011110010110001001111101111001000111110110001001011110011001110001111101011100110111111001001011011111000100110001111110101110100111110011010001011110111010001 H'
+b1011110011111111101111000100111000111011100000101011110010010111001111010010010000111101000000001011110001011010001111000111000010111100010100111011101111001111001110111100010010111011010010000011110011000000101110110001000000111101011110110011110101000100 %
+b1011110011111111101111000100111000111011100000101011110010010111001111010010010000111101000000001011110001011010001111000111000010111100010100111011101111001111001110111100010010111011010010000011110011000000101110110001000000111101011110110011110101000100 ,
+b1011110011111111101111000100111000111011100000101011110010010111001111010010010000111101000000001011110001011010001111000111000010111100010100111011101111001111001110111100010010111011010010000011110011000000101110110001000000111101011110110011110101000100 ~'
 1'
 #16000
 b10000 *
 0'
 #17000
-b10110001000111110100000000000000 P'
-b10110001000111110100000000000000 `'
-b10110001000111110100000000000000 3
-b10110001000111110100000000000000 H'
-b10110001000111110100000000000000 O'
-b10110001000111110100000000000000 S'
-b1100010 I'
-b111110100000000000000 J'
-b1001111101000000000000000000 L'
-b110 K'
-b11111111111111111111111111111111 N'
-b1001111101000000000000 G'
-1M'
-b1111110110000011000000000000 .
-b1111110110000011000000000000 F'
-b1111110110000011000000000000 e'
-b110110000011000000000000 0
-b110110000011000000000000 d'
-b110110000011000000000000 Q
-b110110000011000000000000 K
-b110110000011000000000000 W
-b10011000 P
-b10011000 U
-b110001000000000 G
-b110001000000000 V
-b11 L
-b11 T
-b110001000000000 S
-b0 O
-b0 X
-b10011000 B
+b110011001011101011010101000000 ['
+b110011001011101011010101000000 k'
+b110011001011101011010101000000 3
+b110011001011101011010101000000 S'
+b110011001011101011010101000000 Z'
+b110011001011101011010101000000 ^'
+b1100110 T'
+b1011101011010101000000 U'
+b1010111010110101010000000000 W'
+b110 V'
+b11111111111111111111111111111111 Y'
+b1010111010110101010000 R'
+0X'
+b1010111010110101010000 .
+b1010111010110101010000 Q'
+b1010111010110101010000 m'
+b111111011011010000000000 L
+b111111011011010000000000 G
+b111111011011010000000000 O
 b110001000000000 C
-b110001000000000 R
-b10011000 8
-b110001000000000 =
-b1111011 7
-b1111011 D'
-b1111010 <
-b1111010 E'
+b110001000000000 N
+b11111010 K
+b11111010 M
+b1101101110100000000 l
+b1101101110100000000 g
+b1101101110100000000 o
+b111110110000000 c
+b111110110000000 n
+b1110 k
+b1110 m
+b111111110000100010000000 ."
+b111111110000100010000000 )"
+b111111110000100010000000 1"
+b1111101110000000 %"
+b1111101110000000 0"
+b110111 -"
+b110111 /"
+b111111100010000000000000 N"
+b111111100010000000000000 I"
+b111111100010000000000000 Q"
+b11000000000000 E"
+b11000000000000 P"
+b11110110 M"
+b11110110 O"
+b10000000001000000 n"
+b10000000001000000 i"
+b10000000001000000 q"
+b1111100111000000 e"
+b1111100111000000 p"
+b11010111 m"
+b11010111 o"
+b10001100111000000 0#
+b10001100111000000 +#
+b10001100111000000 3#
+b110001000000 '#
+b110001000000 2#
+b10111 /#
+b10111 1#
+b110011110000 P#
+b110011110000 K#
+b110011110000 S#
+b1111001100010000 G#
+b1111001100010000 R#
+b11111111 O#
+b11111111 Q#
+b111111011000011100000000 p#
+b111111011000011100000000 k#
+b111111011000011100000000 s#
+b1110010110100000 g#
+b1110010110100000 r#
+b11000 o#
+b11000 q#
+b111000010000000000 2$
+b111000010000000000 -$
+b111000010000000000 5$
+b1111000000000 )$
+b1111000000000 4$
+b11110 1$
+b11110 3$
+b1101101000000 R$
+b1101101000000 M$
+b1101101000000 U$
+b1110010011000000 I$
+b1110010011000000 T$
+b11111111 Q$
+b11111111 S$
+b10000000000000000 r$
+b10000000000000000 m$
+b10000000000000000 u$
+b100000000000000 i$
+b100000000000000 t$
+b100 q$
+b100 s$
+b110101001011000000000 4%
+b110101001011000000000 /%
+b110101001011000000000 7%
+b101001000000000 +%
+b101001000000000 6%
+b1010011 3%
+b1010011 5%
+b10101100001111000000 T%
+b10101100001111000000 O%
+b10101100001111000000 W%
+b1101101001000000 K%
+b1101101001000000 V%
+b10110111 S%
+b10110111 U%
+b111111110101010101100000 t%
+b111111110101010101100000 o%
+b111111110101010101100000 w%
+b100000100000 k%
+b100000100000 v%
+b11101011 s%
+b11101011 u%
+b111111001111101110000000 6&
+b111111001111101110000000 1&
+b111111001111101110000000 9&
+b1110011001000000 -&
+b1110011001000000 8&
+b11110 5&
+b11110 7&
+b111111110000000000111111001111101110000000111111110101010101100000000010101100001111000000000110101001011000000000000000010000000000000000000000000001101101000000000000111000010000000000111111011000011100000000000000000000110011110000000000010001100111000000000000010000000001000000111111100010000000000000111111110000100010000000000001101101110100000000111111011011010000000000 0
+b111111110000000000111111001111101110000000111111110101010101100000000010101100001111000000000110101001011000000000000000010000000000000000000000000001101101000000000000111000010000000000111111011000011100000000000000000000110011110000000000010001100111000000000000010000000001000000111111100010000000000000111111110000100010000000000001101101110100000000111111011011010000000000 l'
+b111111110000000000 V&
+b111111110000000000 Q&
+b111111110000000000 Y&
+b1100000001000000 M&
+b1100000001000000 X&
+b11110000 U&
+b11110000 W&
+b0 J
+b0 P
+b0 j
+b0 p
+b0 ,"
+b0 2"
+b0 L"
+b0 R"
+b0 l"
+b0 r"
+b0 .#
+b0 4#
+b0 N#
+b0 T#
+b0 n#
+b0 t#
+b0 0$
+b0 6$
+b0 P$
+b0 V$
+b0 p$
+b0 v$
+b0 2%
+b0 8%
+b0 R%
+b0 X%
+b0 r%
+b0 x%
+b0 4&
+b0 :&
+b0 T&
+b0 Z&
+b11 >
+b11 ^
+b11 ~
+b11 @"
+b11 `"
+b11 "#
+b11 B#
+b11 b#
+b11 $$
+b11 D$
+b11 d$
+b11 &%
+b11 F%
+b11 f%
+b11 (&
+b11 H&
+b11111010 =
+b1110 ]
+b110111 }
+b11110110 ?"
+b11010111 _"
+b10111 !#
+b11111111 A#
+b11000 a#
+b11110 #$
+b11111111 C$
+b100 c$
+b1010011 %%
+b10110111 E%
+b11101011 e%
+b11110 '&
+b11110000 G&
+b110001000000000 ?
+b111110110000000 _
+b1111101110000000 !"
+b11000000000000 A"
+b1111100111000000 a"
+b110001000000 ##
+b1111001100010000 C#
+b1110010110100000 c#
+b1111000000000 %$
+b1110010011000000 E$
+b100000000000000 e$
+b101001000000000 '%
+b1101101001000000 G%
+b100000100000 g%
+b1110011001000000 )&
+b1100000001000000 I&
+b1111111 7
+b1111111 O'
+b1111010 :
+b1111010 P'
+b11111111111111111111111111111111 9
+b11110000000111101110101110110111010100110000010011111111000111100001100011111111000101111101011111110110001101110000111011111010 8
+b1100000001000000111001100100000000001000001000001101101001000000010100100000000001000000000000001110010011000000000111100000000011100101101000001111001100010000000011000100000011111001110000000011000000000000111110111000000001111101100000000110001000000000 ;
 b100 )
-b111110110000000 b'
-b111110110000000 a'
-b111110110000000 2
-b111110110000000 y'
-b111110110000000 {'
-b111110110000000 |'
-b1110100 1
-b1110100 @'
-b0 ?'
-b1111101 B'
-b1111100 6
-b1111100 >'
-b10000 C'
-b1111100 A'
+b1001011000000 :'
+b10001000000 p&
+b10101101000000 "'
+b111111110000 F'
+b11111111111111111111111111111111 /
+b11 C'
+b1011111100000 h&
+b1110110000000 l&
+b1001001100000 t&
+b1101100100000 x&
+b1000010100000 |&
+b1000111000000 &'
+b11100101000000 *'
+b10000111000000 .'
+b110010000000 2'
+b111010000 6'
+b1110110101000000 9'
+b11101110000000 >'
+b110000100000000 B'
+b10 T(
+b10 0(
+b1111011 -
+b1111011 !(
+b1111011 "(
+b1111101111000000 o&
+b1101010011000000 !'
+b1110110101000000 U(
+b1111000000010000 E'
+b1011111100000 g&
+b1110001010000000 k&
+b1111101111000000 -(
+b1110110110100000 s&
+b1101100100000 w&
+b1000010100000 {&
+b1101010011000000 =(
+b1000111000000 %'
+b1100011011000000 )'
+b10000111000000 -'
+b110010000000 1'
+b111010000 5'
+b11101110000000 ='
+b110000100000000 A'
+b1111000000010000 a(
+b1011111100000 %(
+b1110001010000000 )(
+b1110110110100000 1(
+b1001001100000 2(
+b1101100100000 5(
+b1000010100000 9(
+b1000111000000 A(
+b1100011011000000 E(
+b10000111000000 I(
+b110010000000 M(
+b111010000 Q(
+b1001011000000 V(
+b11101110000000 Y(
+b1111000000010000011000010000000000111011100000001110110101000000000000011101000000001100100000000010000111000000110001101100000000010001110000001101010011000000000100001010000000011011001000001110110110100000111110111100000011100010100000000001011111100000 2
+b1111000000010000011000010000000000111011100000001110110101000000000000011101000000001100100000000010000111000000110001101100000000010001110000001101010011000000000100001010000000011011001000001110110110100000111110111100000011100010100000000001011111100000 #(
+b110000100000000 ](
+b10 M'
+b111010 J'
+b111010010011110011110111000110111010010000000011111100111101110000010100101100011011011101010011010011110101000001111100010000 1
+b111010010011110011110111000110111010010000000011111100111101110000010100101100011011011101010011010011110101000001111100010000 K'
+b1111110 6
+b1111110 I'
+b10000 N'
+b1111110 L'
+b1011111100000 &(
+b10 $(
+b1110110000000 *(
+b10 ((
+b10001000000 .(
+b100 ,(
+b1101100100000 6(
+b10 4(
+b1000010100000 :(
+b10 8(
+b10101101000000 >(
+b1 <(
+b1000111000000 B(
+b10 @(
+b11100101000000 F(
+b1 D(
+b10000111000000 J(
+b1 H(
+b110010000000 N(
+b11 L(
+b111010000 R(
+b110 P(
+b11101110000000 Z(
+b1 X(
+b110000100000000 ^(
+b0 \(
+b111111110000 b(
+b11 `(
 0&
-b11111001101000 $
-b11111001101000 +
-b11111001101000 ='
-b11110101111011 %
-b11110101111011 ,
-b11110101111011 v'
+b11111011101011001111110001111000111110111101001011111011101001101111100011100100111011010101011011110100000011101111011001001100111101001010010011111010110001001111110101101110111110101100011011111010110100101111101011000100111110011111010011111000000111 $
+b11111011101011001111110001111000111110111101001011111011101001101111100011100100111011010101011011110100000011101111011001001100111101001010010011111010110001001111110101101110111110101100011011111010110100101111101011000100111110011111010011111000000111 +
+b11111011101011001111110001111000111110111101001011111011101001101111100011100100111011010101011011110100000011101111011001001100111101001010010011111010110001001111110101101110111110101100011011111010110100101111101011000100111110011111010011111000000111 H'
+b1011110001111111001111011100001000111101011011101011110010010110001110101110100000111100010010000011110100000111101111010110010100111100100011101011110100101101001111001000010100111100110110011011110010010011101110111000100010111100111011000011110010111111 %
+b1011110001111111001111011100001000111101011011101011110010010110001110101110100000111100010010000011110100000111101111010110010100111100100011101011110100101101001111001000010100111100110110011011110010010011101110111000100010111100111011000011110010111111 ,
+b1011110001111111001111011100001000111101011011101011110010010110001110101110100000111100010010000011110100000111101111010110010100111100100011101011110100101101001111001000010100111100110110011011110010010011101110111000100010111100111011000011110010111111 ~'
 1'
 #18000
 b10000 *
 0'
 #19000
-b11000110111100000000000 J'
-b1110001101111000000000000000 L'
-b1110001101111000000000 G'
-0M'
-b1110001101111000000000 .
-b1110001101111000000000 F'
-b1110001101111000000000 e'
-b1110001101111000000000 0
-b1110001101111000000000 d'
-b1110001101111000000000 Q
-b111110110000000 S
-b1110100 P
-b1110100 U
-b1110001101111000000000 K
-b1110001101111000000000 W
-b111110110000000 G
-b111110110000000 V
-b1110100 B
-b111110110000000 C
-b111110110000000 R
-b1011000100011111 !
-b1011000100011111 5
-b1011000100011111 t(
-b1011000100011111 p(
-b1011000100011111 m(
-b110001100100111101100000000000 P'
-b110001100100111101100000000000 `'
-0_'
-b100100111101100000000000 \'
-b111000110111100000000000 ['
-b10011111010000000000000 Y'
-b1 V'
-b1100011 W'
-b111000110111100000000000 Z'
-b100111110100000000000000 X'
-b1100011 U'
-b1100010 T'
-0^'
-1]'
-1n(
-b1100010 s(
-b111110100000000000000 r(
-b10110001000111110100000000000000 q(
-b110001111000110111100000000000 3
-b110001111000110111100000000000 H'
-b110001111000110111100000000000 O'
-b110001111000110111100000000000 S'
-b1100011 I'
-b11111111111111111111111111111111 N'
-b110 K'
-b10110001000111110100000000000000 4
-b10110001000111110100000000000000 Q'
-b10110001000111110100000000000000 R'
-b10110001000111110100000000000000 l(
-b1110100 8
-b111110110000000 =
-b1111100 7
-b1111100 D'
+b110011001011010001111111000000 3
+b110011001011010001111111000000 S'
+b110011001011010001111111000000 Z'
+b110011001011010001111111000000 ^'
+b1011010001111111000000 U'
+b1010110100011111110000000000 W'
+b1010110100011111110000 R'
+b1010110100011111110000 .
+b1010110100011111110000 Q'
+b1010110100011111110000 m'
+b11001100101111 !
+b11001100101111 5
+b11001100101111 |(
+b10111111000000000 L
+b111111000110110110000000 l
+b1011101100000000 ."
+b110011101011100000 N"
+b111110110101011010000000 n"
+b1110001010000100000 0#
+b111110001001000100000000 P#
+b101100011000000 p#
+b100000001101000000 2$
+b111111110111100100000000 R$
+b0 r$
+b111111111101011001010000 4%
+b1000011111110000000 T%
+b11100010110110000000 t%
+b111011110111100000000 6&
+b111111000110001110100000000111011110111100000000000011100010110110000000000001000011111110000000111111111101011001010000000000000000000000000000111111110111100100000000000000100000001101000000000000000101100011000000111110001001000100000000000001110001010000100000111110110101011010000000000000110011101011100000000000001011101100000000111111000110110110000000000000010111111000000000 0
+b111111000110001110100000000111011110111100000000000011100010110110000000000001000011111110000000111111111101011001010000000000000000000000000000111111110111100100000000000000100000001101000000000000000101100011000000111110001001000100000000000001110001010000100000111110110101011010000000000000110011101011100000000000001011101100000000111111000110110110000000000000010111111000000000 l'
+b111111000110001110100000 V&
+1w(
+b11001100101111 x(
+b11001100101110 u(
+b10000 K
+b10000 M
+b11111 k
+b11111 m
+b11010100 -"
+b11010100 /"
+b11010011 M"
+b11010011 O"
+b11010100 m"
+b11010100 o"
+b1101101 /#
+b1101101 1#
+b101100 O#
+b101100 Q#
+b101 o#
+b101 q#
+b11110111 1$
+b11110111 3$
+b11111100 Q$
+b11111100 S$
+b0 q$
+b0 s$
+b11101001 3%
+b11101001 5%
+b11000110 S%
+b11000110 U%
+b111101 s%
+b111101 u%
+b1001111 5&
+b1001111 7&
+b111010 U&
+b111010 W&
+b10111111000000000 G
+b10111111000000000 O
+b1011111100000 C
+b1011111100000 N
+b111111000110110110000000 g
+b111111000110110110000000 o
+b1110001010000000 c
+b1110001010000000 n
+b1011101100000000 )"
+b1011101100000000 1"
+b1111101111000000 %"
+b1111101111000000 0"
+b110011101011100000 I"
+b110011101011100000 Q"
+b1110110110100000 E"
+b1110110110100000 P"
+b111110110101011010000000 i"
+b111110110101011010000000 q"
+b1101100100000 e"
+b1101100100000 p"
+b1110001010000100000 +#
+b1110001010000100000 3#
+b1000010100000 '#
+b1000010100000 2#
+b111110001001000100000000 K#
+b111110001001000100000000 S#
+b1101010011000000 G#
+b1101010011000000 R#
+b101100011000000 k#
+b101100011000000 s#
+b1000111000000 g#
+b1000111000000 r#
+b100000001101000000 -$
+b100000001101000000 5$
+b1100011011000000 )$
+b1100011011000000 4$
+b111111110111100100000000 M$
+b111111110111100100000000 U$
+b10000111000000 I$
+b10000111000000 T$
+b0 m$
+b0 u$
+b110010000000 i$
+b110010000000 t$
+b111111111101011001010000 /%
+b111111111101011001010000 7%
+b111010000 +%
+b111010000 6%
+b1000011111110000000 O%
+b1000011111110000000 W%
+b1110110101000000 K%
+b1110110101000000 V%
+b11100010110110000000 o%
+b11100010110110000000 w%
+b11101110000000 k%
+b11101110000000 v%
+b111011110111100000000 1&
+b111011110111100000000 9&
+b110000100000000 -&
+b110000100000000 8&
+b111111000110001110100000 Q&
+b111111000110001110100000 Y&
+b1111000000010000 M&
+b1111000000010000 X&
+b110011101011011110101010000000 ['
+b110011101011011110101010000000 k'
+0j'
+b101011011110101010000000 g'
+b101011010001111111000000 f'
+b101011101011010101000000 d'
+b0 a'
+b1100111 b'
+b101011010001111111000000 e'
+b101011101011010101000000 c'
+b1100110 `'
+b1100110 _'
+0i'
+0h'
+b1100110 {(
+b1011101011010101000000 z(
+b110011001011101011010101000000 y(
+b11111111111111111111111111111111 Y'
+b110 V'
+b10000 =
+b11111 ]
+b11010100 }
+b11010011 ?"
+b11010100 _"
+b1101101 !#
+b101100 A#
+b101 a#
+b11110111 #$
+b11111100 C$
+b0 c$
+b11101001 %%
+b11000110 E%
+b111101 e%
+b1001111 '&
+b111010 G&
+b1011111100000 ?
+b1110001010000000 _
+b1111101111000000 !"
+b1110110110100000 A"
+b1101100100000 a"
+b1000010100000 ##
+b1101010011000000 C#
+b1000111000000 c#
+b1100011011000000 %$
+b10000111000000 E$
+b110010000000 e$
+b111010000 '%
+b1110110101000000 G%
+b11101110000000 g%
+b110000100000000 )&
+b1111000000010000 I&
+b110011001011101011010101000000 4
+b110011001011101011010101000000 \'
+b110011001011101011010101000000 ]'
+b110011001011101011010101000000 t(
+b1111110 7
+b1111110 O'
+b1111011 :
+b1111011 P'
+b111010010011110011110111000110111010010000000011111100111101110000010100101100011011011101010011010011110101000001111100010000 8
+b1111000000010000011000010000000000111011100000001110110101000000000000011101000000001100100000000010000111000000110001101100000000010001110000001101010011000000000100001010000000011011001000001110110110100000111110111100000011100010100000000001011111100000 ;
 b101 )
-b100100000000000 b'
-b1110110 X(
-b1110110 T(
-b1110110 P(
-b1110110 L(
-b1110110 H(
-b1110110 D(
-b1110110 @(
-b1110110 <(
-b1110110 8(
-b1110110 4(
-b1110110 0(
-b1110110 ,(
-b1110110 ((
-b1110110 $(
-b1110110 ~'
-b1110110 -
-b1110110 w'
-b1110110 x'
-b1011100000000000 a'
-b1011100000000000 2
-b1011100000000000 y'
-b1011100000000000 {'
-b1101110 1
-b1101110 @'
+b0 m&
+b0 q&
+b0 u&
+b0 y&
+b0 }&
+b0 #'
+b0 ''
+b0 +'
+b0 /'
+b0 3'
+b0 7'
+b0 ;'
 b0 ?'
-b1111111 B'
-b1111110 6
-b1111110 >'
-b10000 C'
-b1111110 A'
-b100100000000000 |'
-b0 z'
+b0 C'
+b11 /
+b0 G'
+b100100000000000 h&
+b0 l&
+b0 p&
+b0 t&
+b0 x&
+b0 |&
+b0 "'
+b0 &'
+b0 *'
+b0 .'
+b0 2'
+b0 6'
+b0 :'
+b0 >'
+b0 B'
+b1110110 -
+b1110110 !(
+b1110110 "(
+b0 F'
+b1011100000000000 g&
+b0 k&
+b0 o&
+b0 s&
+b0 w&
+b0 {&
+b0 !'
+b0 %'
+b0 )'
+b0 -'
+b0 1'
+b0 5'
+b0 9'
+b0 ='
+b0 A'
+b0 E'
+b1011100000000000 %(
+b0 )(
+b0 -(
+b0 1(
+b0 5(
+b0 9(
+b0 =(
+b0 A(
+b0 E(
+b0 I(
+b0 M(
+b0 Q(
+b0 U(
+b0 Y(
+b0 ](
+b1011100000000000 2
+b1011100000000000 #(
+b0 a(
+b1101110 1
+b1101110 K'
+b0 J'
+b1111111 M'
+b10000 N'
+b1111110 L'
+b100100000000000 &(
+b0 $(
+b0 *(
+b1110110 ((
+b0 .(
+b1110110 ,(
+b0 2(
+b1110110 0(
+b0 6(
+b1110110 4(
+b0 :(
+b1110110 8(
+b0 >(
+b1110110 <(
+b0 B(
+b1110110 @(
+b0 F(
+b1110110 D(
+b0 J(
+b1110110 H(
+b0 N(
+b1110110 L(
+b0 R(
+b1110110 P(
+b0 V(
+b1110110 T(
+b0 Z(
+b1110110 X(
+b0 ^(
+b1110110 \(
+b0 b(
+b1110110 `(
 b11111101011101 $
 b11111101011101 +
-b11111101011101 ='
+b11111101011101 H'
 b1011101100010000 %
 b1011101100010000 ,
-b1011101100010000 v'
+b1011101100010000 ~'
 1'
 #20000
 b10000 *
 0'
 #21000
+b111101111000000000000000 e'
+1i'
+b11101111000000000000000 U'
+b1111011110000000000000000000 W'
+b111101111000000000000 R'
+1X'
+b1111111000010001000000000000 .
+b1111111000010001000000000000 Q'
+b1111111000010001000000000000 m'
+b111000010001000000000000 L
+b110011001010101101011101000000 ['
+b110011001010101101011101000000 k'
+b101010101101011101000000 g'
+b111101111000000000 f'
+b110 a'
+b1100110 b'
+b1100000 `'
+b0 l
+b0 ."
+b0 N"
+b0 n"
+b0 0#
+b0 P#
+b0 p#
+b0 2$
+b0 R$
+b0 4%
+b0 T%
+b0 t%
+b0 6&
+b111000010001000000000000 0
+b111000010001000000000000 l'
+b0 V&
+b1101110 K
+b1101110 M
+b0 k
+b0 m
+b0 -"
+b0 /"
+b0 M"
+b0 O"
+b0 m"
+b0 o"
+b0 /#
+b0 1#
+b0 O#
+b0 Q#
+b0 o#
+b0 q#
+b0 1$
+b0 3$
+b0 Q$
+b0 S$
+b0 3%
+b0 5%
+b0 S%
+b0 U%
+b0 s%
+b0 u%
+b0 5&
+b0 7&
+b0 U&
+b0 W&
+b111000010001000000000000 G
+b111000010001000000000000 O
+b1011100000000000 C
+b1011100000000000 N
+b0 g
+b0 o
+b0 c
+b0 n
+b0 )"
+b0 1"
+b0 %"
+b0 0"
+b0 I"
+b0 Q"
+b0 E"
+b0 P"
+b0 i"
+b0 q"
+b0 e"
+b0 p"
+b0 +#
+b0 3#
+b0 '#
+b0 2#
+b0 K#
+b0 S#
+b0 G#
+b0 R#
+b0 k#
+b0 s#
+b0 g#
+b0 r#
+b0 -$
+b0 5$
+b0 )$
+b0 4$
+b0 M$
+b0 U$
+b0 I$
+b0 T$
+b0 i$
+b0 t$
+b0 /%
+b0 7%
+b0 +%
+b0 6%
+b0 O%
+b0 W%
+b0 K%
+b0 V%
+b0 o%
+b0 w%
+b0 k%
+b0 v%
+b0 1&
+b0 9&
+b0 -&
+b0 8&
+b0 Q&
+b0 Y&
+b0 M&
+b0 X&
+b10110000011101111000000000000000 3
+b10110000011101111000000000000000 S'
+b10110000011101111000000000000000 Z'
+b10110000011101111000000000000000 ^'
+b1100000 T'
+b11111111111111111111111111111111 Y'
+b111 V'
+b0 ^
+b0 ~
+b0 @"
+b0 `"
+b0 "#
+b0 B#
+b0 b#
+b0 $$
+b0 D$
+b0 d$
+b0 &%
+b0 F%
+b0 f%
+b0 (&
+b0 H&
+b1101110 =
+b0 ]
+b0 }
+b0 ?"
+b0 _"
+b0 !#
+b0 A#
+b0 a#
+b0 #$
+b0 C$
+b0 %%
+b0 E%
+b0 e%
+b0 '&
+b0 G&
+b1011100000000000 ?
+b0 _
+b0 !"
+b0 A"
+b0 a"
+b0 ##
+b0 C#
+b0 c#
+b0 %$
+b0 E$
+b0 e$
+b0 '%
+b0 G%
+b0 g%
+b0 )&
+b0 I&
+b1110110 :
+b1110110 P'
+b11 9
 b1101110 8
-b1011100000000000 =
-b1111110 7
-b1111110 D'
-b1110110 <
-b1110110 E'
+b1011100000000000 ;
 b110 )
-b10110001000111110100000000000000 P'
-b10110001000111110100000000000000 `'
-b0 3
-b0 H'
-b0 O'
-b0 S'
-b0 .
-b0 F'
-b0 e'
-b1000000 O
-b1000000 X
-b0 L
-b0 T
-b0 0
-b0 d'
-b0 Q
-b0 S
-b1000000 ('
-b1000000 1'
-b1000000 c&
-b1000000 l&
-b1000000 @&
-b1000000 I&
-b1000000 {%
-b1000000 &&
-b1000000 X%
-b1000000 a%
-b1000000 5%
-b1000000 >%
-b1000000 p$
-b1000000 y$
-b1000000 M$
-b1000000 V$
-b1000000 *$
-b1000000 3$
-b1000000 e#
-b1000000 n#
-b1000000 B#
-b1000000 K#
-b1000000 }"
-b1000000 (#
-b1000000 Z"
-b1000000 c"
-b1000000 7"
-b1000000 @"
-b1000000 r
-b1000000 {
-b0 P
-b0 U
-b0 K
-b0 W
-b0 G
-b0 V
-b1000000 y&
-b1000000 V&
-b1000000 3&
-b1000000 n%
-b1000000 K%
-b1000000 (%
-b1000000 c$
-b1000000 @$
-b1000000 {#
-b1000000 X#
-b1000000 5#
-b1000000 p"
-b1000000 M"
-b1000000 *"
-b1000000 e
-b1000000 B
-b0 C
-b0 R
 b0 /
-b0 c'
-b0 b'
+b0 i&
+b0 h&
+b0 `(
+b0 \(
 b0 X(
 b0 T(
 b0 P(
@@ -2290,55 +2937,121 @@ b0 4(
 b0 0(
 b0 ,(
 b0 ((
-b0 $(
-b0 ~'
 b0 -
-b0 w'
-b0 x'
-b0 p(
-b0 m(
-b0 !
-b0 5
-b0 t(
-b0 a'
-b0 q(
+b0 !(
+b0 "(
+b0 g&
 b0 2
-b0 y'
-b0 {'
+b0 #(
+b0 %(
 b1000000010000000100000001000000010000000100000001000000010000000100000001000000010000000100000001000000010000000100000001000000 1
-b1000000010000000100000001000000010000000100000001000000010000000100000001000000010000000100000001000000010000000100000001000000 @'
-b1000000 ?'
-b1 B'
+b1000000010000000100000001000000010000000100000001000000010000000100000001000000010000000100000001000000010000000100000001000000 K'
+b1000000 J'
+b1 M'
 b0 6
-b0 >'
-b10000 C'
-b0 A'
-b0 |'
-b0 z'
+b0 I'
+b10000 N'
+b0 L'
+b0 &(
+b0 $(
 1#
 b0 $
 b0 +
-b0 ='
+b0 H'
 b0 %
 b0 ,
-b0 v'
+b0 ~'
 0"
 1'
 #22000
 b10000 *
 0'
 #23000
+b0 .
+b0 Q'
+b0 m'
+b110011001011101011010101000000 ['
+b110011001011101011010101000000 k'
+1j'
+b111101001100010100101011 g'
+b111101111000000000000000 f'
+b101011101011010101 d'
+b1101100 b'
+b1101100 `'
+b0 0
+b0 l'
+b0 L
+b1000000 J
+b1000000 P
+b0 K
+b0 M
+b1000000 j
+b1000000 p
+b1000000 ,"
+b1000000 2"
+b1000000 L"
+b1000000 R"
+b1000000 l"
+b1000000 r"
+b1000000 .#
+b1000000 4#
+b1000000 N#
+b1000000 T#
+b1000000 n#
+b1000000 t#
+b1000000 0$
+b1000000 6$
+b1000000 P$
+b1000000 V$
+b1000000 p$
+b1000000 v$
+b1000000 2%
+b1000000 8%
+b1000000 R%
+b1000000 X%
+b1000000 r%
+b1000000 x%
+b1000000 4&
+b1000000 :&
+b1000000 T&
+b1000000 Z&
+b0 G
+b0 O
+b0 C
+b0 N
+b0 3
+b0 S'
+b0 Z'
+b0 ^'
+b1101100 T'
+b11111111111111111111111111111111 Y'
+b111 V'
+b0 >
+b1000000 =
+b1000000 ]
+b1000000 }
+b1000000 ?"
+b1000000 _"
+b1000000 !#
+b1000000 A#
+b1000000 a#
+b1000000 #$
+b1000000 C$
+b1000000 c$
+b1000000 %%
+b1000000 E%
+b1000000 e%
+b1000000 '&
+b1000000 G&
+b0 ?
 b0 7
-b0 D'
-b0 <
-b0 E'
+b0 O'
+b0 :
+b0 P'
+b0 9
+b1000000010000000100000001000000010000000100000001000000010000000100000001000000010000000100000001000000010000000100000001000000 8
+b0 ;
 b111 )
-b1011000100011111 !
-b1011000100011111 5
-b1011000100011111 t(
-b1011000100011111 p(
-b1011000100011111 m(
-b10110001000111110100000000000000 q(
 0#
 1'
 #24000
