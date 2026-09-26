@@ -56,7 +56,7 @@ module tb_accelerator_massive;
         reset = 0; accumulate_en = 1;
 
         $display("\n=========================================================================================");
-        $display("   GENERATING SILICON POWER VCD...");
+        $display("   GENERATING ACCELERATOR SILICON POWER VCD...");
         $display("=========================================================================================");
 
         r = $fscanf(file_w, "%h\n", weight_bus_in);
@@ -65,9 +65,10 @@ module tb_accelerator_massive;
             r = $fscanf(file_a, "%h\n", activation_bus_in);
             r = $fscanf(file_s, "%h %h\n", chunk_scale_int, chunk_shift);
 
-            #1; // Wait for combinational extractor to settle
+            // 1ns delay for combinational tags to evaluate
+            #1; 
 
-            // Track power tags through the new wrapper hierarchy (.core_inst.)
+            // Track power tags through the wrapper hierarchy
             if (uut.core_inst.lane_array[0].extractor_inst.tag_out == 2'b00) int2_ops = int2_ops + 1; else if (uut.core_inst.lane_array[0].extractor_inst.tag_out == 2'b01) int4_ops = int4_ops + 1; else if (uut.core_inst.lane_array[0].extractor_inst.tag_out == 2'b10) int6_ops = int6_ops + 1; else if (uut.core_inst.lane_array[0].extractor_inst.tag_out == 2'b11) int8_ops = int8_ops + 1;
             if (uut.core_inst.lane_array[1].extractor_inst.tag_out == 2'b00) int2_ops = int2_ops + 1; else if (uut.core_inst.lane_array[1].extractor_inst.tag_out == 2'b01) int4_ops = int4_ops + 1; else if (uut.core_inst.lane_array[1].extractor_inst.tag_out == 2'b10) int6_ops = int6_ops + 1; else if (uut.core_inst.lane_array[1].extractor_inst.tag_out == 2'b11) int8_ops = int8_ops + 1;
             if (uut.core_inst.lane_array[2].extractor_inst.tag_out == 2'b00) int2_ops = int2_ops + 1; else if (uut.core_inst.lane_array[2].extractor_inst.tag_out == 2'b01) int4_ops = int4_ops + 1; else if (uut.core_inst.lane_array[2].extractor_inst.tag_out == 2'b10) int6_ops = int6_ops + 1; else if (uut.core_inst.lane_array[2].extractor_inst.tag_out == 2'b11) int8_ops = int8_ops + 1;
@@ -86,14 +87,15 @@ module tb_accelerator_massive;
             if (uut.core_inst.lane_array[15].extractor_inst.tag_out == 2'b00) int2_ops = int2_ops + 1; else if (uut.core_inst.lane_array[15].extractor_inst.tag_out == 2'b01) int4_ops = int4_ops + 1; else if (uut.core_inst.lane_array[15].extractor_inst.tag_out == 2'b10) int6_ops = int6_ops + 1; else if (uut.core_inst.lane_array[15].extractor_inst.tag_out == 2'b11) int8_ops = int8_ops + 1;
             total_ops = total_ops + 16;
 
-            // Wait 9ns to align to clock, then 10ns to latch inputs, etc.
+            // 9ns delay to complete the first 10ns clock cycle (1 + 9 = 10)
             #9; 
-            #10;
-            #1; 
-
+            
+            // 10ns delay for the second clock cycle
+            // EXACTLY 20ns TOTAL DELAY PER CYCLE
+            #10; 
+            
             chunk_idx = chunk_idx + 1;
             
-            #9; 
             r = $fscanf(file_w, "%h\n", weight_bus_in);
         end
 

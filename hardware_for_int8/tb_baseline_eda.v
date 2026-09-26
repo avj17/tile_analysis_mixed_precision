@@ -62,7 +62,7 @@ module tb_baseline_eda;
             r = $fscanf(file_a, "%h\n", activation_bus_in);
             r = $fscanf(file_s, "%h %h\n", chunk_scale_int, chunk_shift);
 
-            // Wait 10ns to align to clock, then 10ns to latch inputs
+            // EXACTLY 20ns TOTAL DELAY PER CYCLE
             #10; 
             #10; 
 
