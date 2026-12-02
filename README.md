@@ -43,6 +43,8 @@ One fixed 8-bit array runs INT8/6/4/2 by MSB-aligning k-bit operands and masking
 | Timing slack @ 10 ns | 6,589 ps | 6,589 ps | **6,589 ps** (no degradation) |
 | Correct on back-to-back tiles | — | No (columns 1–7) | **Yes** |
 
+Full details, history and open items: [`REVIEW.md`](REVIEW.md).
+
 Functional verification of v2 (Icarus Verilog): 107,957 exhaustive MAC checks across all modes, 64/64 exact outputs per mode on a single tile, and 8/8 runs of 300 back-to-back random tiles with stalls (19,200 checks each). All pass.
 
 ---
@@ -112,18 +114,63 @@ cd power_metrics/verilog_files
 yosys -s synth_metrics.ys
 ```
 
-For the corrected systolic array (v2):
+### Unified 8×8 array (`mixed_precision/nova_testing_v2/`): full flow
+
+This is every command used to verify the array and get the final numbers. [`REVIEW.md`](REVIEW.md) has the background, the results and the problems hit along the way.
+
+**1. Local: correctness and power VCDs (Icarus Verilog ≥ 12, Python 3)**
 
 ```bash
 cd mixed_precision/nova_testing_v2
-cp ../../nova_testing/real_*_int?.hex .     # power stimulus
-./scripts/run_all.sh                        # all checks, then sysarray_v2_{8x8,6x6,4x4,2x2}.vcd
+cp ../../nova_testing/real_*_int?.hex .        # power stimulus (from nova_testing/generate_datasets.py)
+chmod +x scripts/*.sh
+./scripts/run_all.sh correctness               # ~1-2 min, must end with "ALL CHECKS PASSED"
+./scripts/run_all.sh power                     # ~2.5 min: sysarray_v2_{8x8,6x6,4x4,2x2}.vcd (~100-160 MB each)
+gzip -k sysarray_v2_*.vcd                      # ~130 MB total, for transfer and for git
 ```
 
-Then, on the Genus host, run `genus -f run_v2_array.tcl` next to `mac.sv`, `pe.sv`, `array.sv` and the VCDs. Two things to know:
+In the VCD names, `8x8`, `6x6` and so on mean INT8, INT6, …: they are precision modes, not array sizes.
 
-- `array.sv` defaults to 4×4. Set `ROWS` and `COLS` to 8 before synthesis.
-- Don't use `elaborate -parameters`. It renames the design, and with the `execute_jobs` workaround in the TCL, `syn_map` segfaults.
+**2. Copy to the Genus server (sarcs1)**
 
+```bash
+ssh sarcs@10.1.73.64 'mkdir -p ~/Documents/nova_testing_v2'
+scp rtl/mac.sv rtl/pe.sv rtl/array.sv scripts/run_v2_array.tcl sysarray_v2_*.vcd.gz \
+    sarcs@10.1.73.64:~/Documents/nova_testing_v2/
+```
+
+**3. On sarcs1: synthesise once, then annotate each precision's VCD**
+
+```bash
+cd ~/Documents/nova_testing_v2
+gunzip -f sysarray_v2_*.vcd.gz
+
+# array.sv defaults to 4x4. Set it to 8x8 (do NOT use elaborate -parameters, see below)
+sed -i 's/parameter int ROWS *= *4/parameter int ROWS       = 8/; s/parameter int COLS *= *4/parameter int COLS       = 8/' array.sv
+grep -n "parameter int ROWS\|parameter int COLS" array.sv     # both must say 8
+
+rm -f power_v2_*.txt area_v2.txt timing_v2.txt sysarray_v2_netlist.v
+genus -f run_v2_array.tcl | tee genus_v2.log
+```
+
+**4. On sarcs1: read the results**
+
+```bash
+grep -m1 "^sysarray" power_v2_8x8.txt power_v2_6x6.txt power_v2_4x4.txt power_v2_2x2.txt   # leakage / dynamic / total (nW)
+head -n 14 area_v2.txt                       # must list row[7].col[7]; total ~157,801 um^2
+grep -A3 "Timing slack" timing_v2.txt        # 6,589 ps
+grep -A3 "Asserted sequential" genus_v2.log  # ~96.6% of flops annotated from the VCD
+```
+
+**Genus pitfalls**
+
+- **`array.sv` defaults to 4×4.** With a plain `elaborate sysarray`, Genus builds 16 PEs (9,024 cells, 39,116 µm², about 6.5 mW at INT8). Check that the area report reaches `row[7].col[7]`.
+- **Don't use `elaborate sysarray -parameters {8 8 8 32 3}`.** It renames the design (`sysarray_ROWS8_…`), which breaks the `/designs/sysarray/subdesigns/` path in the TCL's `execute_jobs` workaround, and `syn_map` segfaults.
+- **The VCD scope is `tb_sysarray_power/uut`.** The October bench used `tb_sysarray_baseline/uut`. With the wrong scope, Genus silently uses default toggle rates.
+- **`TUI-94` warnings on `a_out` are harmless.** They come from the forwarding outputs of the east-edge PEs, which connect to nothing.
+
+**5. Report**
+
+[`main.tex`](main.tex) is the report source, with the final numbers, figures and the compiler–hardware contract. Compile it in Overleaf.
 
 Raw `.vcd` files are git-ignored because they exceed GitHub's 100 MB limit. Each one is committed compressed as `.vcd.gz`; restore it with `gunzip -k <file>.vcd.gz`.
