@@ -21,13 +21,13 @@ The workload studied is [`bharatgenai/Param-1-7B`](https://huggingface.co/bharat
 | [`int8_operand_isolation/`](int8_operand_isolation/) | The same INT8 design, extended with operand isolation (data gating) on the inactive sub-multipliers. |
 | [`final_area_power_metrics/`](final_area_power_metrics/) | Summary plots of area and power for the baseline, mixed-precision and operand-isolation designs. |
 | [`nova_testing/`](nova_testing/) | October version of the unified 8×8 systolic array. The MAC/PE takes a 2-bit `mode` input (INT8/6/4/2) that applies an operand-isolation mask. VCDs are named by precision (`sysarray_unified_8x8.vcd` = INT8 mode, …). Report: [`nova_testing.pdf`](nova_testing.pdf). **Superseded by `mixed_precision/`**: its tile-done flag network fails on back-to-back tiles. |
-| [`mixed_precision/nova_testing_v2/`](mixed_precision/nova_testing_v2/) | Corrected (v2) array used in NOVA4. The MAC is unchanged; the PE and array now forward a row flag east and a column flag south and OR them. Includes self-checking testbenches, `scripts/run_all.sh` (all checks + power VCDs), the Genus script `scripts/run_v2_array.tcl`, the NOVA4 integration patch, and `review.md`. Reports: [`main.tex`](main.tex) (v2 of the October report with the re-synthesis results; compile in Overleaf) and `NOVA4_mixed_precision_verification.pdf` (proofs and SoC integration). |
+| [`mixed_precision/nova_testing_v2/`](mixed_precision/nova_testing_v2/) | Corrected (v2) array used in NOVA4. The MAC is unchanged; the PE and array now forward a row flag east and a column flag south and OR them. Includes self-checking testbenches, `scripts/run_all.sh` (all checks + power VCDs), the Genus script `scripts/run_v2_array.tcl`, the NOVA4 integration patch, and `review.md`. Reports: [`main.tex`](main.tex) (the report with the final synthesis results; compile in Overleaf) and `NOVA4_mixed_precision_verification.pdf` (proofs and SoC integration). |
 
 ---
 
 ## Key results: unified operand-isolated 8×8 array (v2)
 
-One fixed 8-bit array runs INT8/6/4/2 by MSB-aligning k-bit operands and masking the unused LSBs before the MAC pipeline. Synthesised with Cadence Genus 25.10 in TSMC 65 nm LP (`tcbn65lptc`) at 100 MHz, with power from 10,000-cycle real weight/activation traces. Full write-up in [`main.tex`](main.tex), the LaTeX source of the v2 report.
+One fixed 8-bit array runs INT8/6/4/2 by MSB-aligning k-bit operands and masking the unused LSBs before the MAC pipeline. Synthesised with Cadence Genus 25.10 in TSMC 65 nm LP (`tcbn65lptc`) at 100 MHz, with power from 10,000-cycle real weight/activation traces. Full write-up in [`main.tex`](main.tex), the LaTeX source of the report.
 
 | Mode | Dynamic power | Savings vs. INT8 | October v1 savings | Hardwired array (ideal) |
 |---|---|---|---|---|
