@@ -1,0 +1,4 @@
+mesh_equiv_tb: seed=3237998097 (0xc0ffee11)
+tb_sysarray_mp: k=2 mode=00 junk_lsbs=0  ROWS=8 COLS=8
+MESH MP CHECK k=2 PASSED  (300 tiles, 19200 checks, 627 stall cycles, TAIL=1, K>=13)
+tb/tb_sysarray_mp.sv:290: $finish called at 99925000 (1ps)

@@ -1,0 +1,515 @@
+\documentclass[10pt]{article}
+\usepackage[a4paper,margin=2.1cm]{geometry}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{booktabs,tabularx,multirow}
+\usepackage{xcolor}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,calc,fit,backgrounds,shapes.misc,shapes.geometric}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.18}
+\usepackage{listings}
+\usepackage{caption}
+\usepackage[hidelinks]{hyperref}
+
+\definecolor{act}{HTML}{3B6FB6}
+\definecolor{actl}{HTML}{CFE0F5}
+\definecolor{gate}{HTML}{D9D9D9}
+\definecolor{bad}{HTML}{C0392B}
+\definecolor{good}{HTML}{1E8449}
+\definecolor{flagc}{HTML}{D68910}
+\definecolor{regc}{HTML}{F5D5D5}
+\definecolor{mskc}{HTML}{FCE9B8}
+
+\newtheorem{lemma}{Lemma}
+\newtheorem{theorem}{Theorem}
+\newtheorem{corollary}{Corollary}
+
+\lstdefinelanguage{SV}{
+  morekeywords={module,endmodule,input,output,wire,reg,logic,parameter,localparam,int,
+    always,begin,end,if,else,case,endcase,default,assign,posedge,or,genvar,generate,
+    endgenerate,for,signed,unsigned},
+  sensitive=true, morecomment=[l]{//}, morestring=[b]"}
+\lstset{basicstyle=\ttfamily\scriptsize, keywordstyle=\color{act}\bfseries,
+  commentstyle=\color{gray}, breaklines=true, frame=single, columns=fullflexible,
+  numbers=left, numberstyle=\tiny\color{gray}, xleftmargin=1.5em}
+
+\newcommand{\code}[1]{\texttt{#1}}
+\newcommand{\PASS}{\textcolor{good}{\textbf{PASS}}}
+\newcommand{\FAIL}{\textcolor{bad}{\textbf{FAIL}}}
+
+\title{\textbf{Mixed-Precision NOVA4 Systolic Array:}\\[2pt]
+\textbf{Arithmetic Correctness, SoC Integration and Verification}\\[4pt]
+\large Follow-up to \emph{Hardware Baseline and Unified Operand-Isolated Architecture Analysis}}
+\author{Arun Venkat Jonna\\ SARCS Lab, IIIT Hyderabad}
+\date{December 2, 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+The October report characterised a unified, operand-isolated $8\times8$ array in which one
+fixed 8-bit datapath runs INT8, INT6, INT4 and INT2 by MSB-aligning $k$-bit operands and
+AND-masking the $(8-k)$ LSBs before the MAC pipeline. This report (i) proves that the
+arithmetic is exact in every mode, including accumulation, mixed widths, NOVA4's
+zero-point storage and the requantiser fold; (ii) documents the integration into the NOVA4
+SoC, where the first attempt (commit \code{af2d0d0}) replaced NOVA4's done-flag network
+and broke every convolution and GEMM even at INT8, and left \code{mode} unconnected; and
+(iii) verifies the corrected design at four levels. The levels are an exhaustive MAC test
+(107{,}957 checks), streams of back-to-back tiles on the array (19{,}200 checks per
+mode, clean and junk LSBs), the full SoC through the \code{nv.matmul}/\code{nv.cfg.shape}
+ISA (25/25 cases, including precision switching), and compiled networks (ECG, ResNet-8 with a
+real INT4 launch). The corrected array differs from the synthesised one by two flip-flops and one OR gate per PE
+(+0.27\,\% cells). Its RTL switching activity under the paper's traces is +8.5\,\% at INT8,
+and its savings are $-23/-47/-72\,\%$ against the original's $-25/-51/-76\,\%$. Re-running
+Genus should therefore reproduce the area and timing almost exactly. The dynamic-power
+savings should be a few points smaller than the published $-21/-41/-59\,\%$.
+\end{abstract}
+
+\tableofcontents
+\vspace{1em}
+
+%======================================================================
+\section{What changed in the hardware}
+%======================================================================
+Three versions of \code{rtl/accel/array/\{array,pe,MAC/mac\}.sv} are compared throughout.
+
+\begin{center}\small
+\begin{tabularx}{\textwidth}{@{}lXXX@{}}
+\toprule
+ & \textbf{HEAD} (\code{feature/compiler}) & \textbf{Committed} (\code{af2d0d0}) & \textbf{Fixed} (this work) \\
+\midrule
+\code{mac.sv} & generic \code{MAC\_STAGES} pipeline, no mask & research MAC: mode mask before \code{a\_pipe0} & HEAD pipeline + the same mask (NOVA4); the research MAC verbatim in the tile repo (identical behaviour at 3 stages) \\
+\code{pe.sv} & forwards \code{a}, \code{b} and \emph{two} flags; \code{dd = a\_nd | b\_nd} & forwards \code{a}, \code{b} and \emph{one} flag \code{dd} south & HEAD PE + \code{mode} port \\
+\code{array.sv} & row flag east, column flag south & \code{dd[0][c] = a\_nd[0] \& b\_nd[c]}, south only & HEAD mesh + \code{mode} broadcast \\
+\code{mode} source & --- & \textbf{unconnected} at both \code{sysarray} instances & \code{nv.cfg.shape rs2[19:18]}, \code{nv.matmul rs2[11:10]} $\to$ \code{nova\_conv\_ctrl} $\to$ \code{arr\_mode} \\
+INT8 GEMM/conv & \PASS{} 15/15 & \FAIL{} 0/15 (hang) & \PASS{} 25/25 \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+The datapath idea of the October report (mask before the first pipeline register, fixed
+$8\times8$ multiplier, 32-bit ping-pong accumulators) is kept bit-for-bit. What had to change
+is the \emph{control} around it. The research array was written for a test bench that
+pre-skews operands at the array edge. NOVA4 feeds the array through \emph{belts} of
+different lengths, and its tile-done flags follow that skew (Section~\ref{sec:flags}).
+
+%======================================================================
+\section{The arithmetic of MSB-aligned multiplication}
+%======================================================================
+\subsection{Definitions}
+For precision $k\in\{8,6,4,2\}$ let $s=8-k\in\{0,2,4,6\}$. A $k$-bit signed value
+$A\in[-2^{k-1},\,2^{k-1}-1]$ is placed on the 8-bit bus as $\tilde A = A\cdot 2^{s}$
+(a left shift). The mode mask is $m_s = \mathtt{0xFF} \ll s$
+(\code{0xFF, 0xFC, 0xF0, 0xC0}). The MAC computes on $\hat a = a \mathbin{\&} m_s$.
+
+\begin{figure}[h]
+\centering
+\begin{tikzpicture}[x=0.62cm,y=0.62cm,font=\scriptsize]
+\foreach \k/\row in {8/0,6/1,4/2,2/3}{
+  \pgfmathtruncatemacro{\s}{8-\k}
+  \node[anchor=east] at (-0.3,-\row*1.25+0.5) {INT\k\ (\code{s=\s})};
+  \foreach \b in {0,...,7}{
+    \pgfmathtruncatemacro{\bit}{7-\b}
+    \ifnum\bit<\s
+      \fill[gate] (\b,-\row*1.25) rectangle ++(1,1);
+      \node at (\b+0.5,-\row*1.25+0.5) {0};
+    \else
+      \ifnum\bit=7 \fill[act!70] (\b,-\row*1.25) rectangle ++(1,1);
+        \node[white] at (\b+0.5,-\row*1.25+0.5) {S};
+      \else \fill[actl] (\b,-\row*1.25) rectangle ++(1,1);
+        \pgfmathtruncatemacro{\vb}{\bit-\s}
+        \node at (\b+0.5,-\row*1.25+0.5) {$x_{\vb}$};
+      \fi
+    \fi
+    \draw (\b,-\row*1.25) rectangle ++(1,1);
+  }
+  \node[anchor=west] at (8.3,-\row*1.25+0.5) {mask \code{\ifcase\s 0xFF\or\or 0xFC\or\or 0xF0\or\or 0xC0\fi}
+     \quad value $=x\cdot 2^{\s}$};
+}
+\foreach \b in {0,...,7}{\pgfmathtruncatemacro{\bit}{7-\b}\node at (\b+0.5,1.35) {\bit};}
+\end{tikzpicture}
+\caption{MSB alignment. The sign bit S of the $k$-bit value lands on bus bit 7; the $s$ LSBs
+are zero and gated (grey).}
+\label{fig:align}
+\end{figure}
+
+\subsection{Correctness of a single product}
+\begin{lemma}[Representability]\label{lem:rep}
+$\tilde A = A\,2^{s}\in[-128,\,128-2^{s}]$, so the 8-bit two's-complement byte of
+$\tilde A$ read as signed is exactly $A\,2^{s}$, and its $s$ LSBs are zero.
+\end{lemma}
+\begin{proof}
+$-2^{k-1}2^{s}=-2^{7}=-128$ and $(2^{k-1}-1)2^{s}=128-2^{s}$. Both are inside
+$[-128,127]$, so no wrap occurs. A multiple of $2^{s}$ has $s$ trailing zeros in two's complement.
+\end{proof}
+
+\begin{lemma}[The mask is a floor]\label{lem:floor}
+For any byte $x$ read as signed, $x\mathbin{\&}m_s = 2^{s}\lfloor x/2^{s}\rfloor$. In particular
+$\tilde A\mathbin{\&}m_s=\tilde A$: on aligned data the mask is the identity in every mode.
+\end{lemma}
+\begin{proof}
+Clearing the low $s$ bits of a two's-complement number subtracts its non-negative residue
+$x \bmod 2^{s}$, which is $\lfloor\cdot\rfloor$ towards $-\infty$, for negative $x$ as well.
+\end{proof}
+
+\begin{theorem}[Exact product]\label{thm:prod}
+$\hat a\cdot\hat b = \tilde A\,\tilde B = 2^{2s}AB$, and $|2^{2s}AB|\le 2^{14}$, so the signed
+$8\times8\to16$-bit multiplier is exact and $AB=(\hat a\hat b)\gg 2s$ with no rounding.
+\end{theorem}
+\begin{proof}
+Lemma~\ref{lem:floor} gives $\hat a=\tilde A$ and $\hat b=\tilde B$. The magnitude is largest at
+$A=B=-2^{k-1}$: $2^{2k-2}2^{2(8-k)}=2^{14}$, which fits the 16-bit signed product. The product is
+a multiple of $2^{2s}$, so the arithmetic right shift is exact.
+\end{proof}
+
+\subsection{Accumulation, mixed widths and gating}
+\begin{corollary}[Dot products]
+For a tile of length $K$, $\mathrm{acc}=\sum_{t<K}\tilde A_t\tilde B_t=2^{2s}\sum_t A_tB_t$
+and $|\mathrm{acc}|\le K\,2^{14}$. NOVA4 bounds $K\le 576$, so $|\mathrm{acc}|<2^{23.2}\ll2^{31}$.
+The 32-bit accumulator never overflows in any mode, and $\mathrm{acc}\gg 2s$ is the exact
+$k$-bit dot product. Mixed precision adds no new overflow rule.
+\end{corollary}
+
+\paragraph{Different widths ($k_w\neq k_a$, e.g.\ W4A8).} Each operand is aligned by its own
+shift, $\tilde A=A2^{s_w}$ and $\tilde B=B2^{s_a}$, so $\tilde A\tilde B=2^{s_w+s_a}AB$. One
+\code{mode} serves both operands. It must be that of $\max(k_w,k_a)$, i.e.\ mask $m_{\min(s_w,s_a)}$,
+which by Lemma~\ref{lem:floor} is still the identity on both. A narrower mode would erase
+real bits of the wider operand.
+
+\paragraph{Partial-product gating.} In an $8\times8$ array multiplier the partial product
+$p_{ij}=a_i b_j$ is active only if $i,j\ge s$. That leaves $k^2$ active terms out of 64:
+64, 36, 16 and 4, so 0\,\%, 43.75\,\%, 75\,\% and 93.75\,\% of the matrix is frozen
+(Figure~\ref{fig:pp}).
+
+\begin{figure}[h]
+\centering
+\begin{tikzpicture}[x=0.27cm,y=0.27cm,font=\scriptsize]
+\foreach \k/\ox in {8/0,6/11,4/22,2/33}{
+  \pgfmathtruncatemacro{\s}{8-\k}
+  \foreach \i in {0,...,7}{\foreach \j in {0,...,7}{
+    \pgfmathtruncatemacro{\on}{(\i>=\s)&&(\j>=\s)?1:0}
+    \ifnum\on=1 \fill[actl] (\ox+7-\i,7-\j) rectangle ++(1,1);
+    \else \fill[gate] (\ox+7-\i,7-\j) rectangle ++(1,1); \fi
+    \draw[white,line width=0.3pt] (\ox+7-\i,7-\j) rectangle ++(1,1);
+  }}
+  \pgfmathtruncatemacro{\act}{\k*\k}
+  \node at (\ox+4,-1.2) {INT\k: \act/64 active};
+}
+\end{tikzpicture}
+\caption{Active (blue) and frozen (grey) partial products $a_ib_j$ of the fixed $8\times8$ multiplier.}
+\label{fig:pp}
+\end{figure}
+
+\subsection{NOVA4-specific: asymmetric activations and the requantiser}
+\paragraph{Zero point.} NOVA4 stores a uint8 activation $u$ as $u\oplus\mathtt{0x80}$, and the
+array reads that byte as the signed value $u-128$. A $k_a$-bit activation code
+$q\in[0,2^{k_a}-1]$ is stored as $u=q\,2^{s_a}$:
+\[
+  (q\,2^{s_a})\oplus\mathtt{0x80}\ \text{read as signed}\ = q\,2^{s_a}-128 = 2^{s_a}\,(q-2^{k_a-1}),
+\]
+because $128=2^{s_a}2^{k_a-1}$. This is a $k_a$-bit signed value, MSB-aligned with clean LSBs,
+so Theorem~\ref{thm:prod} applies unchanged. The XOR touches bit 7 only, so masking
+before or after the flip is the same. The zero point enters as an aligned constant
+$zp\ll s_a$, absorbed by the compiler's corrected bias.
+
+\paragraph{Folding the scale into requant.} The hardware accumulator is $2^{n}$ times the
+logical one, $n=s_w+s_a$. The requantiser computes
+$y=\big((\mathrm{acc}+b)M + 2^{t-1}\big)\gg t$ (round half up, guard bit $t-1$). The compiler
+emits $b'=b\,2^{n}$ and $t'=t+n$ (\code{shift}$\,-\,n$), and
+\[
+\big(2^{n}(\mathrm{acc}+b)M + 2^{t+n-1}\big)\gg(t+n)=\big((\mathrm{acc}+b)M+2^{t-1}\big)\gg t,
+\]
+since $\lfloor 2^{n}x/2^{t+n}\rfloor=\lfloor x/2^{t}\rfloor$ and bit $t+n-1$ of $2^{n}P$ is
+bit $t-1$ of $P$. The fold is \emph{exact}: no extra shifter and no rounding difference.
+
+%======================================================================
+\section{Microarchitecture and why the first integration failed}\label{sec:flags}
+%======================================================================
+\begin{figure}[h]
+\centering
+\begin{tikzpicture}[font=\scriptsize,>=Latex,
+  rg/.style={draw,fill=regc,minimum width=1.1cm,minimum height=0.55cm},
+  ms/.style={draw,fill=mskc,minimum width=0.9cm,minimum height=0.55cm},
+  bx/.style={draw,fill=actl,minimum width=1.2cm,minimum height=0.8cm,align=center}]
+\node[ms] (ma) at (0,1) {\&\,mask};
+\node[ms] (mb) at (0,-0.2) {\&\,mask};
+\node[draw,fill=mskc,align=center] (dec) at (-1.9,0.4) {mask\\decoder};
+\node[rg] (a0) at (1.6,1) {a\_pipe0}; \node[rg] (a1) at (3.1,1) {a\_pipe1};
+\node[rg] (b0) at (1.6,-0.2) {b\_pipe0}; \node[rg] (b1) at (3.1,-0.2) {b\_pipe1};
+\node[bx] (mul) at (4.8,0.4) {$8{\times}8$\\signed};
+\node[draw,circle,fill=actl] (add) at (6.3,0.4) {$+$};
+\node[rg] (c0) at (7.9,1.0) {acc0 (32)}; \node[rg] (c1) at (7.9,-0.2) {acc1 (32)};
+\node[draw,fill=mskc,trapezium,rotate=-90,minimum width=0.9cm] (mx) at (9.4,0.4) {};
+\node[right] at (9.7,0.4) {c (rd\_phase)};
+\draw[->] (dec) |- (ma); \draw[->] (dec) |- (mb);
+\draw[->] (ma)--(a0); \draw[->] (a0)--(a1); \draw[->] (a1)-|(mul);
+\draw[->] (mb)--(b0); \draw[->] (b0)--(b1); \draw[->] (b1)-|(mul);
+\draw[->] (mul)--(add); \draw[->] (add)|-(c0); \draw[->] (add)|-(c1);
+\draw[->] (c0)-|(mx); \draw[->] (c1)-|(mx);
+\draw[->] (-3.3,0.4) node[left]{mode[1:0]} -- (dec);
+% PE level
+\node[rg,fill=gray!15] (ao) at (1.6,2.6) {a\_out}; \node[rg,fill=gray!15] (bo) at (3.1,2.6) {b\_out};
+\node[rg,fill=flagc!30] (ano) at (4.8,2.6) {a\_nd\_out}; \node[rg,fill=flagc!30] (bno) at (6.4,2.6) {b\_nd\_out};
+\node[draw,fill=flagc!30,circle,inner sep=1pt] (or) at (6.3,1.8) {\tiny OR};
+\draw[->,flagc] (or) -- (6.3,0.75);
+\draw[->] (-3.3,2.6) node[left,align=right]{a\_in, b\_in\\a\_nd, b\_nd} -- (ao);
+\draw[->] (-0.8,2.6) |- (ma);
+\draw[->,flagc] (ano.south) |- (or); \draw[->,flagc] (bno.south) |- (or);
+\begin{scope}[on background layer]
+\node[draw,dashed,rounded corners,fit=(dec)(mx)(c0)(b0),inner sep=6pt,label={[font=\scriptsize]below:\code{mac.sv}}] {};
+\node[draw,rounded corners,fit=(ao)(bno)(dec)(mx)(b0),inner sep=14pt,label={[font=\scriptsize]above:\code{pe.sv} (fixed)}] {};
+\end{scope}
+\end{tikzpicture}
+\caption{Processing element after the fix. The MAC is the October design; the PE forwards both
+operands and \emph{both} flags and ORs the flags into \code{dd} (orange), which flips the accumulator bank through \code{dd\_pipe}, as NOVA4 HEAD did.}
+\label{fig:pe}
+\end{figure}
+
+\paragraph{The flag protocol.} NOVA4 marks the end of a tile with a one-cycle flag that
+travels with the operands. The A-belt for row $r$ has $B+r$ stages and the B-belt for
+column $c$ has $B+c$. A flag pushed at slot $T$ leaves the west edge of row $r$ at $T+B+r$
+and the north edge of column $c$ at $T+B+c$. Inside the mesh the row flag takes $c$ hops
+east and the column flag $r$ hops south, so at PE$[r][c]$ \emph{both} arrive at
+$T+B+r+c$, together with that PE's last operands. HEAD ORs them; either one alone would do.
+
+\paragraph{The committed network.} \code{af2d0d0} computed
+$\mathrm{dd}[0][c]=a\_nd[0](t)\wedge b\_nd[c](t)$ and sent it south only. But $a\_nd[0]$ is high only
+at $t=T+B$ and $b\_nd[c]$ only at $t=T+B+c$:
+\[
+  \mathrm{dd}[0][c](t)=[t=T+B]\wedge[t=T+B+c]=0\quad\text{for every } c\ge1 .
+\]
+Columns $1\ldots7$ therefore never flip their accumulator bank, and the engine's
+\code{collect\_done} (the far-corner flag) never rises. Measured: column 0 is always right
+and columns 1--7 are wrong on every tile (2{,}400 mismatches per column over 300 tiles), and
+every SoC GEMM/convolution hangs until the testbench timeout or trips the engine's in-flight-tile
+FIFO assertion.
+
+\begin{figure}[h]
+\centering
+\begin{tikzpicture}[x=0.55cm,y=0.42cm,font=\scriptsize]
+\foreach \t in {0,...,10}{\draw[gray!40] (\t+2,0.6) -- (\t+2,-8.6); \node[gray] at (\t+2.5,1.0) {\t};}
+\node[anchor=west] at (2,1.6) {cycle $t-(T{+}B)$};
+\newcommand{\wave}[3]{\node[anchor=east] at (1.9,#1+0.35) {#2};
+  \draw (2,#1) -- (#3+2,#1) -- (#3+2,#1+0.7) -- (#3+3,#1+0.7) -- (#3+3,#1) -- (13,#1);}
+\wave{0}{$a\_nd[0]$}{0}
+\wave{-1.2}{$b\_nd[0]$}{0}
+\wave{-2.4}{$b\_nd[1]$}{1}
+\wave{-3.6}{$b\_nd[3]$}{3}
+\node[anchor=east,bad] at (1.9,-4.8+0.35) {$a\_nd[0]\wedge b\_nd[3]$};
+\draw[bad,thick] (2,-4.8) -- (13,-4.8); \node[bad,anchor=west] at (13.2,-4.6) {never: col 3 never flips};
+\node[anchor=east,good] at (1.9,-6.4+0.35) {PE$[2][3]$ row flag};
+\draw[good,thick] (2,-6.4) -- (7,-6.4) -- (7,-5.7) -- (8,-5.7) -- (8,-6.4) -- (13,-6.4);
+\node[anchor=east,good] at (1.9,-7.6+0.35) {PE$[2][3]$ col flag};
+\draw[good,thick] (2,-7.6) -- (7,-7.6) -- (7,-6.9) -- (8,-6.9) -- (8,-7.6) -- (13,-7.6);
+\node[good,anchor=west] at (13.2,-7.0) {both at $r{+}c=5$: OR flips the bank};
+\end{tikzpicture}
+\caption{Flag timing on NOVA4's skewed belts. Top: the committed AND never fires off column 0.
+Bottom: HEAD's network delivers both flags to PE$[r][c]$ at $T+B+r+c$.}
+\label{fig:flags}
+\end{figure}
+
+\paragraph{Why the October tests did not see it.} With a single tile and a reset before each
+mode, columns that never flip simply keep the tile in bank 0, and reading bank 0 gives the right
+answer. The bug needs \emph{back-to-back} tiles, which is the only way NOVA4 runs. In addition,
+the original \code{tb\_sysarray\_accuracy.sv} never drives \code{ce}. Under Icarus it stays
+\code{x}, so \code{if (ce)} never fires and the mesh never advances, and under Verilator it
+reads 0. That bench cannot pass on any array.
+
+%======================================================================
+\section{Integration into the NOVA4 SoC}
+%======================================================================
+\begin{figure}[h]
+\centering
+\begin{tikzpicture}[font=\scriptsize,>=Latex,
+  b/.style={draw,rounded corners,fill=actl,align=center,minimum height=0.9cm,inner sep=3pt}]
+\node[b,fill=white] (ins) {RV32I core\\custom-1 \code{nv.*}};
+\node[b,right=0.7cm of ins] (q) {command\\queue};
+\node[b,right=0.7cm of q] (ctl) {\code{nova\_conv\_ctrl}\\decode in \code{C\_IDLE}\\\code{d\_arr\_prec}$\leftarrow$\code{rs2}};
+\node[b,right=0.9cm of ctl,fill=mskc] (inv) {\code{arr\_mode}\\$=\sim$\code{code}};
+\node[b,right=0.7cm of inv] (arr) {\code{sysarray}\\\code{mode}$\to$ all PEs};
+\node[b,below=0.6cm of ctl] (cfg) {\code{layer\_cfg\_t.arr\_prec}\\$\to$\code{im2col\_engine}};
+\draw[->] (ins)--(q); \draw[->] (q)--(ctl); \draw[->] (ctl)--(inv); \draw[->] (inv)--(arr);
+\draw[->] (ctl)--(cfg);
+\node[above=0.05cm of q,align=center] {\tiny \code{nv.cfg.shape rs2[19:18]}\\[-1pt]\tiny \code{nv.matmul rs2[11:10]}};
+\end{tikzpicture}
+\caption{Path of the precision field. The code is $(8-k)/2$ (0 = INT8, the reset value); the array
+keeps the October encoding (\code{11} = INT8) through a bit inversion.}
+\end{figure}
+
+\begin{center}\small
+\begin{tabular}{@{}cccccc@{}}
+\toprule
+$k$ & $s$ & field code (\code{PREC\_CODE}) & \code{arr\_mode} & mask & acc scale \\
+\midrule
+8 & 0 & 0 (default) & \code{11} & \code{0xFF} & $2^0$\\
+6 & 2 & 1 & \code{10} & \code{0xFC} & $2^4$\\
+4 & 4 & 2 & \code{01} & \code{0xF0} & $2^8$\\
+2 & 6 & 3 & \code{00} & \code{0xC0} & $2^{12}$\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\paragraph{Encoding.} The compiler already emitted code 0 for INT8. Wiring that straight into
+the array would have run every existing program at INT2. The inversion keeps both the safe
+default and the synthesised MAC table.
+
+\paragraph{Latching (no hazard between launches).} The mask acts at each MAC input, so a mode
+change must never meet a previous launch's operands. In NOVA4 every \code{nv.*} is decoded only
+in \code{C\_IDLE}, after the previous launch has drained, and \code{arr\_clr = eng\_start} clears
+the mesh at each launch start. \code{arr\_mode} is therefore constant for a whole launch by
+construction. No extra latch or fence is needed, and none is emitted.
+
+\paragraph{Not built yet.} The requantiser still writes 8-bit activations. The output-precision
+field (\code{rs2[21:20]} / \code{rs2[13:12]}) is ignored, so layers that \emph{produce} $k_a<8$
+tensors are not yet supported on silicon.
+
+%======================================================================
+\section{Verification runs}
+%======================================================================
+All runs used Verilator 5.054 and, for the stand-alone benches, also Icarus Verilog 12.0, at
+the \code{8x8w} design point. Every self-checking bench computes its own golden values.
+
+\begin{table}[h]
+\centering\small
+\begin{tabularx}{\textwidth}{@{}lXrcc@{}}
+\toprule
+\# & Run & Checks & Committed & Fixed\\
+\midrule
+R1 & MAC alone: every $k$-bit pair per mode (T1), junk-LSB bytes (T2), 40 random chains $K{\le}600$ (T3), §5 vectors (T4) & 107{,}957 & \PASS & \PASS\\
+R1m & Mutation: INT4 mask \code{0xF8} instead of \code{0xF0} & --- & \multicolumn{2}{c}{detected: 6{,}640 errors in T2}\\
+R2 & One $8{\times}8$ tile per mode, full $k$-bit range (fixed v2 accuracy bench) & 256 & \PASS$^{\dagger}$ & \PASS\\
+R3 & 300 back-to-back random tiles per mode, random stalls, $K\ge13$; clean and junk LSBs & 19{,}200/run & \FAIL{} ($\approx$87\,\%) & \PASS{} (8/8 runs)\\
+R4 & SoC \code{make matmul}: 15 GEMM/conv/fence/DMA cases & 15 & \FAIL{} 0/15 & \PASS{} 15/15\\
+R5 & SoC \code{mp\_*}: \code{nv.matmul} and \code{nv.cfg.shape} at INT8/6/4/2, junk LSBs, 6 launches switching precision & 10 & n/a (no field) & \PASS{} 10/10\\
+R5n & Negative control: \code{arr\_mode} tied to INT8 & --- & \multicolumn{2}{c}{aligned \PASS; junk \FAIL{} 384/384; switch \FAIL{} 467/768}\\
+R6 & \code{make conv} (12 layers) and \code{make model} (ECG, L0 = L1 = RTL) & 12 + 17 & not run$^{\ddagger}$ & \PASS{} 2{,}061{,}508 cyc\\
+\bottomrule
+\end{tabularx}
+\caption{Verification summary. $^{\dagger}$the single-tile test cannot see the flag bug
+(Section~\ref{sec:flags}). $^{\ddagger}$same engine path as R4, which already hangs. HEAD (no \code{mode}) passes R3 at INT8 and R4 15/15, which shows the
+test environment is sound.}
+\end{table}
+
+\paragraph{Compiled networks on the RTL.} The compiler rewrites a $k$-bit graph into an
+MSB-aligned INT8 graph (weights $\ll s_w$, bias $\ll n$, shift $-\,n$) and sets
+\code{arr\_bits}$=\max(k_w,k_a)$ per launch.
+\begin{center}\small
+\begin{tabular}{@{}llccl@{}}
+\toprule
+Network & Precision & Array modes used & RTL & Note\\
+\midrule
+ECG (deployment pkg) & INT8 & 8 & \PASS & 2{,}061{,}508 cycles, unchanged\\
+ECG & W4A8 (all layers) & 8 & \PASS & weight-only runs at INT8 mode\\
+ECG & W4, \code{layer2.conv1} out 4-bit & 8, 4 & \FAIL & needs $k$-bit requant output\\
+ResNet-8 (new, NIR) & 4-bit input, W4 conv1 & \textbf{4}, 8 & \PASS & \textbf{real INT4 launch}, 229{,}892 cyc\\
+ResNet-8 & W4 all convs & 8 & \PASS & \\
+ResNet-8 & \code{s1.a} 4-bit & 4, 8 & \FAIL & needs $k$-bit requant output\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+%======================================================================
+\section{Will the October power and area numbers reproduce?}
+%======================================================================
+Genus is not available on the verification host, so this section uses two proxies. Yosys
+generic-gate synthesis covers area. RTL bit-toggle counts under the \emph{same} 10{,}000-cycle
+real-trace stimulus cover dynamic activity. Toggles are not power (no capacitance, glitches
+or clock tree), but they isolate exactly what changed.
+
+\paragraph{Area (Yosys 0.33, one PE).} Research PE: 1{,}118 cells, 111 DFFs. Fixed PE with the
+October MAC: 1{,}121 cells, 113 DFFs (+2 flag flops, +1 OR; $+0.27\,\%$). The MAC is identical
+(1{,}106 cells). The critical path (\code{b\_pipe1}$\to$multiplier$\to$adder$\to$\code{acc})
+is untouched. \textbf{Expect the Genus area and slack to reproduce within $\approx0.3\,\%$.}
+
+\begin{table}[h]
+\centering\small
+\begin{tabular}{@{}lrrrrrr@{}}
+\toprule
+Configuration & operand & forward & accum. & flags & flops total & vs INT8\\
+\midrule
+\multicolumn{7}{@{}l}{\emph{A: research array, v1 flags (the October condition)}}\\
+\quad INT8 & 10.16M & 5.08M & 4.54M & 0.04M & 19.81M & ---\\
+\quad INT6 & 7.68M & 3.84M & 3.30M & 0.04M & 14.85M & $-25.0\,\%$\\
+\quad INT4 & 5.15M & 2.58M & 2.05M & 0.04M & 9.81M & $-50.5\,\%$\\
+\quad INT2 & 2.57M & 1.28M & 0.85M & 0.04M & 4.73M & $-76.1\,\%$\\
+\multicolumn{7}{@{}l}{\emph{C: fixed array (October MAC), v2 flags: one tile per 16 cycles}}\\
+\quad INT8 & 10.16M & 5.08M & 5.81M & 0.44M & 21.49M & ---\\
+\quad INT6 & 7.68M & 3.84M & 4.60M & 0.44M & 16.56M & $-23.0\,\%$\\
+\quad INT4 & 5.15M & 2.58M & 3.34M & 0.44M & 11.50M & $-46.5\,\%$\\
+\quad INT2 & 2.57M & 1.28M & 1.82M & 0.44M & 6.11M & $-71.6\,\%$\\
+\bottomrule
+\end{tabular}
+\caption{Flip-flop bit toggles in the array over 10{,}000 cycles of the real traces. Operand
+and forwarding activity is identical; only the accumulators and flags differ.}
+\label{tab:tog}
+\end{table}
+
+\begin{figure}[h]
+\centering
+\begin{tikzpicture}
+\begin{axis}[ybar, width=0.8\textwidth, height=5.2cm, bar width=12pt,
+  symbolic x coords={INT8,INT6,INT4,INT2}, xtick=data, ymin=0,
+  ylabel={flop toggles ($\times10^6$)}, legend style={at={(0.5,1.03)},anchor=south,legend columns=2,font=\scriptsize}, enlarge y limits={upper,value=0.15},
+  nodes near coords, every node near coord/.append style={font=\tiny}]
+\addplot[fill=gray!50] coordinates {(INT8,19.81) (INT6,14.85) (INT4,9.81) (INT2,4.73)};
+\addplot[fill=act!70] coordinates {(INT8,21.49) (INT6,16.56) (INT4,11.50) (INT2,6.11)};
+\legend{A: research (Oct.), C: fixed (NOVA4-correct)}
+\end{axis}
+\end{tikzpicture}
+\caption{Switching activity per precision mode.}
+\end{figure}
+
+\paragraph{Configuration A is the October condition.} The same counter
+(\code{scripts/vcd\_toggles.py}) run over the four VCDs of the October runs
+(\code{sysarray\_unified\_\{8,6,4,2\}x\ldots.vcd}) gives identical operand toggles and accumulator
+toggles within $0.13\,\%$ (INT8: 4{,}536{,}153 against 4{,}536{,}323 here). The forwarding
+column reads $2\times$ in those files only because the research PE exposes \code{a\_reg} and
+\code{a\_out} as two VCD nets for the same flops.
+
+\paragraph{Why activity rises.} In configuration~A only column~0 ever flipped banks: the
+other 56 PEs accumulated all 10{,}000 products into one register and never restarted. In C
+every PE starts a fresh tile every 16 cycles (\code{acc <= prod}), as in real operation. The
+restart toggles the accumulator's high bits, and two flag flops per PE now toggle. The effect
+grows as the operands shrink, because a smaller accumulator magnitude makes each restart a
+larger relative change.
+
+\paragraph{Expected Genus result.} Scaling the published savings by the ratio of the proxy
+savings (C/A) gives approximately $-19.6\,\%$, $-37.9\,\%$ and $-55.5\,\%$ at INT6/4/2, against
+the published $-21.3/-41.2/-59.0\,\%$. INT8 power should be a few percent higher than 26.12\,mW.
+\textbf{The numbers will not come out identical, but the conclusions hold}: near-zero area
+cost, zero timing cost, and more than half the dynamic power saved at INT2. Section~7 of
+\code{review.md} gives the exact steps to re-measure.
+
+%======================================================================
+\section{Review and conclusions}
+%======================================================================
+\begin{enumerate}
+\item \textbf{The arithmetic is exact in all four precisions} (Theorem~\ref{thm:prod},
+  exhaustively confirmed). MSB alignment, the mask, accumulation, mixed widths, NOVA4's
+  \code{\^{}0x80} storage and the requant fold need no approximation anywhere.
+\item \textbf{The October MAC is correct and is kept unchanged.} The defect was in the
+  array/PE control copied from the research bench, which assumed pre-skewed edges and a
+  single tile.
+\item \textbf{Integration is now complete for weights and for host-quantised inputs}: decode,
+  encoding, per-launch invariance and both mesh instances, verified through the ISA.
+\item \textbf{Open item:} a $k$-bit output stage in \code{nova\_requant} (clamp to
+  $[0,2^{k}-1]$, then $\ll s$). Until it exists every hidden activation is 8-bit, so a compiled
+  model runs at INT8 mode except where its \emph{input} is low-bit. Most of the power benefit is
+  still to come.
+\item \textbf{Methodology lessons:} test with back-to-back tiles, add a junk-LSB stimulus (it
+  is the only stimulus that detects a mask error or an unconnected \code{mode}), always
+  drive \code{ce}, and dump scalar register names (Icarus omits unpacked arrays from VCDs,
+  which would leave the NOVA4 generic MAC's flops unannotated in Genus).
+\end{enumerate}
+
+\appendix
+\section{Updated code}
+\subsection{\code{pe.sv} (fixed)}
+\lstinputlisting[language=SV]{../rtl/pe.sv}
+\subsection{\code{array.sv} (fixed)}
+\lstinputlisting[language=SV,firstline=1]{../rtl/array.sv}
+\subsection{\code{mac.sv} (October operand-isolated MAC, unchanged)}
+\lstinputlisting[language=SV]{../rtl/mac.sv}
+\subsection{NOVA4 integration (\code{nova\_conv\_ctrl}, \code{nova\_accel}, \code{im2col})}
+\lstinputlisting[basicstyle=\ttfamily\tiny,numbers=none]{../nova4/integration_only.diff}
+\end{document}

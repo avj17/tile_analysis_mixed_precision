@@ -1,0 +1,15 @@
+T1 mode=11 k=8 : 65536 aligned pairs, PASS
+T2 mode=11 k=8 : junk-LSB bytes floored by mask, PASS
+T3 mode=11 k=8 : 40 random dot products (K<=600), PASS
+T1 mode=10 k=6 : 4096 aligned pairs, PASS
+T2 mode=10 k=6 : junk-LSB bytes floored by mask, PASS
+T3 mode=10 k=6 : 40 random dot products (K<=600), PASS
+T1 mode=01 k=4 : 256 aligned pairs, PASS
+T2 mode=01 k=4 : junk-LSB bytes floored by mask, PASS
+T3 mode=01 k=4 : 40 random dot products (K<=600), PASS
+T1 mode=00 k=2 : 16 aligned pairs, PASS
+T2 mode=00 k=2 : junk-LSB bytes floored by mask, PASS
+T3 mode=00 k=2 : 40 random dot products (K<=600), PASS
+T4 co-design readme sanity vectors:      PASS
+MAC MP CHECK PASSED  (107957 checks, 0 errors)
+tb/tb_mac_mp.sv:143: $finish called at 5889331000 (1ps)

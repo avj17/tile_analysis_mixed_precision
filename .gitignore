@@ -1,0 +1,3 @@
+# Raw VCDs are 100-200 MB (over GitHub's 100 MB limit); commit the .vcd.gz instead.
+# (gunzip -k file.vcd.gz to restore)
+*.vcd

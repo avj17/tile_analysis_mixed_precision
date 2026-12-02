@@ -1,0 +1,6 @@
+8-bit (mode=11): 64/64 outputs exact (raw = 2^0 x gold)  PASS
+6-bit (mode=10): 64/64 outputs exact (raw = 2^4 x gold)  PASS
+4-bit (mode=01): 64/64 outputs exact (raw = 2^8 x gold)  PASS
+2-bit (mode=00): 64/64 outputs exact (raw = 2^12 x gold)  PASS
+ 32474230886877266261972739161504663540687014328082804421586293594125813310612152633214276
+tb/tb_sysarray_accuracy.sv:97: $finish called at 1441000 (1ps)

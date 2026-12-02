@@ -1,0 +1,121 @@
+diff --git a/rtl/accel/ctrl/nova_conv_ctrl.sv b/rtl/accel/ctrl/nova_conv_ctrl.sv
+index da520ce..76d66f1 100644
+--- a/rtl/accel/ctrl/nova_conv_ctrl.sv
++++ b/rtl/accel/ctrl/nova_conv_ctrl.sv
+@@ -119,6 +119,7 @@ module nova_conv_ctrl import nova_pkg::*; import im2col_pkg::*;
+     output logic                 arr_clr,
+     // Which accumulator bank the drain is reading (ping-pong).
+     output logic                 rd_phase,
++    output logic [1:0]           arr_mode,   // sysarray.mode: 11=INT8 10=INT6 01=INT4 00=INT2
+     output logic [ACT_W-1:0]     a_byte [0:ROWS-1],  // weights, per row
+     output logic [ACT_W-1:0]     b_byte [0:COLS-1],  // acts, per column
+     input  logic [ACC_W-1:0]     arr_c_flat [0:TILE_ELEMS-1],
+@@ -142,6 +143,7 @@ module nova_conv_ctrl import nova_pkg::*; import im2col_pkg::*;
+   logic [7:0]  d_filt;
+   logic [3:0]  d_kdim, d_pad;
+   logic        d_stride_log, d_relu;
++  logic [1:0]  d_arr_prec;     // precision code, sticky like the shape
+   logic [7:0]  d_in_zp, d_out_zp;
+   logic [19:0] d_ifm_base, d_ofm_base;
+ 
+@@ -255,6 +257,7 @@ module nova_conv_ctrl import nova_pkg::*; import im2col_pkg::*;
+     cfg.in_zp       = d_in_zp;
+     cfg.out_zp      = d_out_zp;
+     cfg.relu        = d_relu;
++    cfg.arr_prec    = d_arr_prec;
+     cfg.ifm_base    = d_ifm_base;
+     cfg.ofm_base    = d_ofm_base;
+     cfg.res_base      = d_res_base;
+@@ -493,6 +496,12 @@ module nova_conv_ctrl import nova_pkg::*; import im2col_pkg::*;
+   // parity on the same pulse.
+   assign arr_clr = eng_start;
+ 
++  // Precision code -> the array's mode encoding (paper/mac.sv: 11 = INT8).
++  // d_arr_prec only changes in C_IDLE (every nv.* is decoded there), and
++  // the array is cleared at eng_start, so one launch always runs at one
++  // mode: no operand of launch N can meet launch N+1's mask.
++  assign arr_mode = ~d_arr_prec;
++
+   // ==========================================================
+   // 4. COMMAND / DMA SEQUENCER
+   // ==========================================================
+@@ -501,6 +510,7 @@ module nova_conv_ctrl import nova_pkg::*; import im2col_pkg::*;
+       cstate     <= C_IDLE;
+       d_img_h <= '0; d_img_w <= '0; d_chan <= '0; d_filt <= '0;
+       d_kdim  <= 4'd1; d_pad <= '0; d_stride_log <= 1'b0; d_relu <= 1'b0;
++      d_arr_prec <= 2'd0;
+       d_in_zp <= '0; d_out_zp <= '0;
+       d_ifm_base <= '0; d_ofm_base <= '0;
+       d_res_base <= '0; d_res_zp <= '0; d_res_en <= 1'b0;
+@@ -556,6 +566,7 @@ module nova_conv_ctrl import nova_pkg::*; import im2col_pkg::*;
+               d_stride_log <= cmd_rs2[12];
+               d_pad        <= cmd_rs2[16:13];
+               d_relu       <= cmd_rs2[17];
++              d_arr_prec   <= cmd_rs2[19:18];
+               // A band belongs to ONE layer. Clearing it here is what
+               // makes every program written before NV_CFG_BAND existed
+               // decode to a bit-identical descriptor, and what stops a
+@@ -590,6 +601,7 @@ module nova_conv_ctrl import nova_pkg::*; import im2col_pkg::*;
+               d_stride_log <= 1'b0;
+               d_pad        <= 4'd0;
+               d_relu       <= cmd_rs2[8];
++              d_arr_prec   <= cmd_rs2[11:10];
+               // The residual descriptor is sticky like everything
+               // else, and a GEMM issued after a fused-residual conv
+               // would silently inherit that layer's shortcut. Clear
+diff --git a/rtl/accel/engine/im2col_engine.sv b/rtl/accel/engine/im2col_engine.sv
+index ecfe9d5..7ef1e73 100644
+--- a/rtl/accel/engine/im2col_engine.sv
++++ b/rtl/accel/engine/im2col_engine.sv
+@@ -484,7 +484,7 @@ module im2col_engine import im2col_pkg::*, nova_mbist_pkg::*; #(
+         .ACC_W      (int'(ACC_W)),
+         .MAC_STAGES (int'(MAC_STAGES))
+       ) u_arr (
+-        .clk(clk), .rst(rst), .ce(arr_ce),
++        .clk(clk), .rst(rst), .ce(arr_ce), .mode(~cfg.arr_prec),
+         .a_in(a_belt_out), .b_in(b_belt_out),
+         .a_new_data(a_dd_belt), .b_new_data(b_dd_belt),
+         .rd_phase(rd_phase),
+diff --git a/rtl/accel/nova_accel.sv b/rtl/accel/nova_accel.sv
+index a4d9c8c..eb73aa3 100644
+--- a/rtl/accel/nova_accel.sv
++++ b/rtl/accel/nova_accel.sv
+@@ -214,6 +214,7 @@ module nova_accel import nova_pkg::*; import im2col_pkg::*;
+     // ── control <-> datapath ────────────────────────────────────
+     logic             blt_active, blt_load, dd_push, arr_clr;
+     logic             rd_phase;
++    logic [1:0]       arr_mode;
+ 
+     // ── datapath clock enable ───────────────────────────────────
+     // The belts and the mesh are ~1500 flops that used to clock on
+@@ -254,7 +255,7 @@ module nova_accel import nova_pkg::*; import im2col_pkg::*;
+         .mem_we(mem_we), .mem_waddr(mem_waddr), .mem_wdata(mem_wdata),
+         .mem_wbe(mem_wbe),
+         .blt_active(blt_active), .blt_load(blt_load),
+-        .dd_push(dd_push), .arr_clr(arr_clr), .rd_phase(rd_phase),
++        .dd_push(dd_push), .arr_clr(arr_clr), .rd_phase(rd_phase), .arr_mode(arr_mode),
+         .a_byte(a_byte), .b_byte(b_byte),
+         .arr_c_flat(c_flat), .collect_done(collect_done),
+         .mb(mb), .mb_fail_lb(mb_fail_lb),
+@@ -318,6 +319,7 @@ module nova_accel import nova_pkg::*; import im2col_pkg::*;
+         .clk        (clk),
+         .rst        (rst | arr_clr),
+         .ce         (arr_ce),
++        .mode       (arr_mode),
+         .a_in       (a_belt_out),
+         .b_in       (b_belt_out),
+         .a_new_data (a_dd_belt),
+diff --git a/rtl/pkg/im2col_pkg.sv b/rtl/pkg/im2col_pkg.sv
+index daa08f5..3bd68ce 100644
+--- a/rtl/pkg/im2col_pkg.sv
++++ b/rtl/pkg/im2col_pkg.sv
+@@ -647,6 +647,9 @@ package im2col_pkg;
+     // uint8 first, then rescaled -- two roundings. Only mode 1 reads
+     // the parameter slot at index `filt+1`. See nova_requant.sv.
+     logic        res_two_stage;
++    // Mixed precision: array operand precision code, 0=INT8 1=INT6 2=INT4
++    // 3=INT2 (= (8-k)/2, compiler target.PREC_CODE). 0 is the safe default.
++    logic [1:0]  arr_prec;
+ 
+     // ── row band (software row-band fusion) ─────────────────
+     // A launch normally computes output rows 0 .. out_h-1. These two

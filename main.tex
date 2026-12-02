@@ -1,0 +1,597 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{booktabs}
+\usepackage{amsmath,amssymb}
+\usepackage{geometry}
+\usepackage{xcolor}
+\usepackage{tikz}
+\usepackage{float}
+\usepackage{caption}
+
+\usetikzlibrary{arrows.meta, positioning, calc, shapes.geometric, fit, backgrounds}
+
+\geometry{margin=0.8in}
+
+% Custom Color Palette matching the architectural diagrams
+\definecolor{peblue}{RGB}{235, 241, 250}
+\definecolor{peborder}{RGB}{130, 155, 200}
+\definecolor{pewave}{RGB}{43, 68, 126}
+\definecolor{pehighlight}{RGB}{204, 153, 51}
+\definecolor{skewgold}{RGB}{214, 176, 68}
+\definecolor{skewborder}{RGB}{140, 110, 30}
+\definecolor{actblue}{RGB}{45, 105, 190}
+\definecolor{wgtgreen}{RGB}{35, 130, 115}
+\definecolor{drainorange}{RGB}{210, 115, 30}
+\definecolor{panelbg}{RGB}{246, 248, 250}
+\definecolor{panelborder}{RGB}{200, 208, 218}
+\definecolor{macpink}{RGB}{252, 224, 228}
+\definecolor{macpinkborder}{RGB}{190, 95, 110}
+\definecolor{maccomb}{RGB}{205, 228, 247}
+\definecolor{maccombborder}{RGB}{75, 130, 180}
+\definecolor{gateamber}{RGB}{255, 240, 200}
+\definecolor{gateamberborder}{RGB}{195, 140, 30}
+\definecolor{inactivegray}{RGB}{225, 228, 232}
+
+\title{\textbf{Hardware Baseline and Unified Operand-Isolated Architecture Analysis (v2):\\
+Isolated MAC and 64-MAC ($8 \times 8$) Systolic Array Precision Scaling}\\[4pt]
+\large Re-verified and Re-synthesised with the Corrected (NOVA4-Compatible) Array}
+\author{\textbf{Arun Venkat Jonna}\\
+SARCS Lab, IIIT Hyderabad}
+\date{December 2, 2026 \quad (revision of the October 18, 2026 report)}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+This report revises the October characterization of precision-scalable Multiply-Accumulate (MAC) units and a 64-MAC ($8 \times 8$) Output-Stationary Systolic Array synthesized in the TSMC 65nm LP CMOS technology (\texttt{tcbn65lptc}) at 100\,MHz (10\,ns clock period). The hardwired ideal baselines across 8-bit, 6-bit, 4-bit, and 2-bit operand precisions (Stages 1--2) are unchanged. Stage 3, the \textbf{Unified Operand-Isolated $8 \times 8$ Systolic Array} controlled by a global tile-level 2-bit precision mode signal (\texttt{mode[1:0]}), has been corrected and re-measured. The October array's tile-done flag network only worked for a single tile: with back-to-back tiles, columns 1--7 never switched accumulator banks. The corrected array (v2) forwards a row flag east and a column flag south and ORs them in each PE, at a cost of two flip-flops and one OR gate per PE; the operand-isolated MAC is unchanged. v2 passes every functional check (107,957 exhaustive MAC checks; 19,200 checks per run over 8 back-to-back-tile runs). Re-synthesized in Cadence Genus, it achieves \textbf{zero critical-path timing degradation (6,589\,ps slack)}, a small \textbf{1.11\% area overhead} over the hardwired 8-bit array ($157,800.96\,\mu\text{m}^2$ vs.\ $156,072.96\,\mu\text{m}^2$; $+0.56\%$ over v1), and \textbf{21.6\%, 41.5\% and 59.3\% dynamic power reduction} in 6-, 4- and 2-bit modes, matching the October savings to within 0.3 points.
+\end{abstract}
+
+\noindent\fbox{\parbox{\dimexpr\textwidth-2\fboxsep-2\fboxrule}{\small
+\textbf{What changed from the October report.}
+(1)~\textbf{Array/PE control:} the tile-done flag network was rewritten (Section~\ref{sec:array}); \texttt{mac.sv} is byte-identical.
+(2)~\textbf{Verification:} new self-checking benches, including back-to-back tiles, which the October single-tile test could not cover (Section~\ref{sec:verif}).
+(3)~\textbf{Power stimulus:} one 16-element tile per 16 cycles, with the flags skewed like the data, so every PE restarts its accumulator once per tile, as in real operation.
+(4)~\textbf{Stage 3 results:} all re-measured (Section~\ref{sec:stage3}); v1 vs.\ v2 in Table~\ref{tab:v1v2}.}}
+
+\section{Experiment Overview and Methodology}
+Modern Deep Neural Networks (DNNs) and Large Language Models (LLMs) benefit significantly from layer-wise and block-wise quantization (8-bit, 6-bit, 4-bit, and 2-bit). However, embedding fine-grained sub-word parallel multiplexers or Leading-Zero Detectors (LZDs) inside every Processing Element (PE) introduces substantial area, routing, and full-precision energy penalties.
+
+To evaluate the exact hardware trade-offs of precision scaling in a TSMC 65nm process (\texttt{tcbn65lptc}), this study conducts a three-stage investigation:
+\begin{enumerate}
+    \item \textbf{Stage 1 --- Isolated Hardwired MAC Characterization:} Parameterized synthesis of a standalone 3-stage pipelined MAC unit with variable activation/weight bitwidths (\texttt{ACT\_W} $\in \{8, 6, 4, 2\}$) and a fixed 32-bit ping-pong accumulator (\texttt{ACC\_W = 32}).
+    \item \textbf{Stage 2 --- Hardwired 64-MAC ($8 \times 8$) Systolic Array Baselines:} Full-array synthesis for each fixed bitwidth to quantify the theoretical minimum silicon area and power consumption (including systolic forwarding registers and clock tree distribution) if a chip were hardwired for a single precision.
+    \item \textbf{Stage 3 --- Unified Operand-Isolated $8 \times 8$ Systolic Array (v2):} Synthesis of a single, fixed 8-bit hardware array incorporating pre-pipeline MSB-aligned operand isolation (data gating) driven by a global 2-bit precision tag (\texttt{mode[1:0]}), now with the corrected tile-done flag network, functionally verified, and evaluated across quantized real neural network weight and activation traces.
+\end{enumerate}
+Stages 1 and 2 are unchanged from the October report.
+
+All designs were synthesized using Cadence Genus Synthesis Solution (v25.10) under nominal operating conditions (\texttt{NCCOM}, balanced tree wireload) with a 10\,ns (100\,MHz) clock constraint. Dynamic power was extracted using 10,000-cycle Vector Change Dump (VCD) simulations generated from real neural network weight and activation distributions (\texttt{real\_weights} and \texttt{real\_activations}), with hierarchy preservation (\texttt{auto\_ungroup none}) enforced to guarantee 1:1 sequential netlist toggle annotation. For v2 the stimulus comes from \texttt{tb\_sysarray\_power.sv} (VCD scope \texttt{tb\_sysarray\_power/uut}); Genus annotated 96.6\% of sequential outputs (7,360 / 7,616) in every mode.
+
+
+\section{System and Processing Element Architecture}
+
+\subsection{Global $8 \times 8$ Output-Stationary Systolic Array}
+\label{sec:array}
+Figure \ref{fig:sysarray_arch} illustrates the top-level $8 \times 8$ systolic array architecture. The array comprises 64 homogeneous Processing Elements ($\text{PE}_{0,0}$ to $\text{PE}_{7,7}$) arranged in a 2D mesh:
+\begin{itemize}
+    \item \textbf{Input Skew Buffers:} Activation rows ($a\_in[0..7]$) enter from the west and are skewed by $r$ clock cycles for row $r$. Weight columns ($b\_in[0..7]$) enter from the north and are skewed by $c$ clock cycles for column $c$. This diagonal wavefront scheduling ensures that partial products for tile element $(r,c)$ arrive synchronously.
+    \item \textbf{Uninterrupted Systolic Flow:} Unlike array-partitioning schemes that attempt to disable entire PEs (which breaks systolic forwarding without costly bypass multiplexers), all 64 PEs remain active in every precision mode. A global 2-bit Control Status Register (CSR) signal \texttt{mode[1:0]} is broadcast at the tile/layer level.
+    \item \textbf{Ping-Pong Accumulation:} Each PE contains dual 32-bit accumulators (\texttt{acc0} and \texttt{acc1}). The inactive bank holds the finished tile for a full tile period (read out through \texttt{rd\_phase}) while the next tile accumulates concurrently.
+    \item \textbf{Tile-Done Flags (corrected in v2):} Each tile ends with a one-cycle flag that travels with the operands. The row flag (\texttt{a\_new\_data}) moves east with the activations and the column flag (\texttt{b\_new\_data}) moves south with the weights, so both reach $\text{PE}_{r,c}$ at $T + B + r + c$, together with that PE's last operands, and the PE ORs them to switch banks. The October array instead computed \texttt{dd[0][c] = a\_new\_data[0] \& b\_new\_data[c]} and sent it south only. With skewed flags, \texttt{a\_new\_data[0]} is high only at $T + B$ and \texttt{b\_new\_data[c]} only at $T + B + c$, so the AND is 0 for every $c \geq 1$: columns 1--7 never switched banks. A single tile after reset still read correctly from bank 0, which is why the October single-tile test did not detect it.
+\end{itemize}
+
+\begin{figure}[H]
+\centering
+\resizebox{0.90\textwidth}{!}{%
+\begin{tikzpicture}[font=\sffamily]
+    % Top Weight Skew Box
+    \draw[fill=panelbg, draw=panelborder, rounded corners=6pt, thick] (0.2, 8.8) rectangle (12.6, 11.4);
+    \node[anchor=north west, font=\sffamily\bfseries\small, text=black!75] at (0.4, 11.25) {north weight skew buffers ($b\_in[0:7]$)};
+    
+    % Left Activation Skew Box
+    \draw[fill=panelbg, draw=panelborder, rounded corners=6pt, thick] (-2.6, -0.3) rectangle (-0.2, 8.6);
+    \node[anchor=north, font=\sffamily\bfseries\small, align=center, text=black!80] at (-1.4, 8.4) {input\\skew\\($a\_in$)};
+    \node[anchor=south, font=\sffamily\scriptsize, align=center, text=black!65] at (-1.4, -0.2) {row $r$ delayed\\$r$ cycles};
+
+    % Main Array Container
+    \draw[fill=panelbg!60, draw=panelborder, rounded corners=8pt, thick] (0.0, -0.3) rectangle (12.8, 8.6);
+
+    % Bottom Drain Collector Box
+    \draw[fill=panelbg, draw=panelborder, rounded corners=6pt, thick] (0.2, -1.9) rectangle (12.6, -0.6);
+    \node[font=\sffamily\bfseries\normalsize, text=black!85] at (6.4, -1.05) {tile readout \& host right-shifter ($\gg S_{\text{mode}}$)};
+    \node[font=\sffamily\footnotesize, text=black!65] at (6.4, -1.55) {\texttt{c\_out[r][c]} = inactive accumulator bank (\texttt{rd\_phase}) $\cdot$ finished tile held for a full tile period};
+
+    % Global CSR Mode Broadcast Bus
+    \draw[very thick, draw=purple!75!black, -{Stealth[length=3mm]}] (-2.6, 9.6) -- (0.2, 9.6);
+    \node[fill=purple!10, draw=purple!75!black, rounded corners=3pt, font=\sffamily\bfseries\scriptsize, align=center, inner sep=3pt] at (-1.4, 10.35) {Compiler CSR\\[-1pt]\texttt{mode[1:0]}};
+    \draw[thick, draw=purple!75!black, dashed] (-1.4, 9.95) -- (-1.4, 9.6);
+
+    % Draw 8x8 Grid of PEs
+    \foreach \r in {0,...,7} {
+        \pgfmathsetmacro{\ypos}{7.5 - \r*1.05}
+        
+        % Left input line & skew registers
+        \draw[thick, actblue, -{Stealth[length=2mm]}] (-2.3, \ypos) -- (0.3, \ypos);
+        \ifnum\r>0
+            \pgfmathtruncatemacro{\rmax}{\r-1}
+            \foreach \k in {0,...,\rmax} {
+                \pgfmathsetmacro{\kx}{-0.55 - \k*0.24}
+                \draw[fill=skewgold, draw=skewborder, rounded corners=1pt] (\kx-0.09, \ypos-0.14) rectangle (\kx+0.09, \ypos+0.14);
+            }
+        \fi
+
+        \foreach \c in {0,...,7} {
+            \pgfmathsetmacro{\xpos}{0.8 + \c*1.55}
+            
+            % Top weight lines & skew registers (only once per column)
+            \ifnum\r=0
+                \node[font=\ttfamily\footnotesize, text=wgtgreen!80!black] at (\xpos-0.35, 10.8) {c\c};
+                \draw[thick, wgtgreen, dashed, -{Stealth[length=2mm]}] (\xpos, 11.2) -- (\xpos, 8.0);
+                \ifnum\c>0
+                    \pgfmathtruncatemacro{\cmax}{\c-1}
+                    \foreach \k in {0,...,\cmax} {
+                        \pgfmathsetmacro{\ky}{9.05 + \k*0.24}
+                        \draw[fill=skewgold, draw=skewborder, rounded corners=1pt] (\xpos-0.16, \ky-0.08) rectangle (\xpos+0.16, \ky+0.08);
+                    }
+                \fi
+            \fi
+
+            % Determine PE style (highlight anti-diagonal r+c=6 as active wavefront)
+            \pgfmathtruncatemacro{\diag}{\r+\c}
+            \ifnum\diag=6
+                \draw[fill=pewave, draw=pewave!80!black, rounded corners=4pt, thick] (\xpos-0.5, \ypos-0.38) rectangle (\xpos+0.5, \ypos+0.38);
+                \node[font=\sffamily\bfseries\scriptsize, text=white, align=center] at (\xpos, \ypos) {$\Sigma$\\[-1pt]\texttt{\r,\c}};
+            \else
+                \ifnum\r=2
+                    \ifnum\c=5
+                        \draw[fill=peblue, draw=pehighlight, line width=1.6pt, rounded corners=4pt] (\xpos-0.5, \ypos-0.38) rectangle (\xpos+0.5, \ypos+0.38);
+                        \node[font=\sffamily\bfseries\scriptsize, text=pewave, align=center] at (\xpos, \ypos) {$\Sigma$\\[-1pt]\texttt{\r,\c}};
+                    \else
+                        \draw[fill=peblue, draw=peborder, rounded corners=4pt, thick] (\xpos-0.5, \ypos-0.38) rectangle (\xpos+0.5, \ypos+0.38);
+                        \node[font=\sffamily\bfseries\scriptsize, text=pewave, align=center] at (\xpos, \ypos) {$\Sigma$\\[-1pt]\texttt{\r,\c}};
+                    \fi
+                \else
+                    \draw[fill=peblue, draw=peborder, rounded corners=4pt, thick] (\xpos-0.5, \ypos-0.38) rectangle (\xpos+0.5, \ypos+0.38);
+                    \node[font=\sffamily\bfseries\scriptsize, text=pewave, align=center] at (\xpos, \ypos) {$\Sigma$\\[-1pt]\texttt{\r,\c}};
+                \fi
+            \fi
+
+            % Horizontal activation forwarding arrow
+            \ifnum\c<7
+                \draw[thick, actblue, -{Stealth[length=1.8mm]}] (\xpos+0.5, \ypos) -- (\xpos+1.05, \ypos);
+            \else
+                \draw[thick, actblue] (\xpos+0.5, \ypos) -- (\xpos+0.75, \ypos);
+            \fi
+
+            % Vertical weight forwarding arrow (green dashed) & drain bus (orange solid)
+            \ifnum\r<7
+                \draw[thick, wgtgreen, dashed, -{Stealth[length=1.8mm]}] (\xpos-0.15, \ypos-0.38) -- (\xpos-0.15, \ypos-0.67);
+                \draw[thick, drainorange, -{Stealth[length=1.8mm]}] (\xpos+0.15, \ypos-0.38) -- (\xpos+0.15, \ypos-0.67);
+            \else
+                \draw[thick, wgtgreen, dashed] (\xpos-0.15, \ypos-0.38) -- (\xpos-0.15, \ypos-0.55);
+                \draw[thick, drainorange, -{Stealth[length=2mm]}] (\xpos+0.15, \ypos-0.38) -- (\xpos+0.15, -0.6);
+            \fi
+        }
+    }
+\end{tikzpicture}%
+}
+\caption{Top-level $8 \times 8$ (64-MAC) Output-Stationary Systolic Array architecture (v2) showing west activation skew registers, north weight skew registers, diagonal wavefront propagation (dark blue PEs), and global tile-level \texttt{mode[1:0]} broadcast. Blue arrows carry activations and the row tile-done flag east; green dashed arrows carry weights south; orange arrows carry the column tile-done flag south. Both flags reach $\text{PE}_{r,c}$ at $T+B+r+c$.}
+\label{fig:sysarray_arch}
+\end{figure}
+
+\subsection{Internal PE and Operand-Isolated MAC Microarchitecture}
+To achieve multi-precision energy scaling without breaking the systolic flow or inserting delay-penalizing multiplexers inside the multiplier tree, we modify the internal microarchitecture of each PE as shown in Figure \ref{fig:pe_microarch}:
+\begin{enumerate}
+    \item \textbf{Pre-Pipeline Operand Isolation (Data Gating):} Incoming 8-bit operands \texttt{a\_in[7:0]} and \texttt{b\_in[7:0]} pass through an 8-bit AND-gate mask controlled by \texttt{mode[1:0]} \emph{prior} to entering the Stage 0 pipeline registers (\texttt{a\_pipe0}, \texttt{b\_pipe0}).
+    \item \textbf{Zero Critical-Path Impact:} Because the masking AND gates sit in the short input-setup path before \texttt{a\_pipe0}/\texttt{b\_pipe0}, while the circuit's critical path lies between Stage 1 pipeline registers (\texttt{a\_pipe1}, \texttt{b\_pipe1}) and the 32-bit ping-pong accumulators (\texttt{acc0}, \texttt{acc1}), the operand isolation logic adds \textbf{zero delay} to the critical path.
+    \item \textbf{Sequential Toggle Suppression:} Masking before \texttt{a\_pipe0} and \texttt{b\_pipe0} freezes both the unused LSB flip-flops in the 2-stage pipeline \emph{and} the unused partial-product gates inside the $8 \times 8$ multiplier.
+    \item \textbf{Corrected Flag Forwarding (v2):} The PE now forwards both tile-done flags (\texttt{a\_new\_data\_out} east, \texttt{b\_new\_data\_out} south) and drives the MAC's bank-flip input with \texttt{dd\_in = a\_new\_data\_in | b\_new\_data\_in}. This replaces the single \texttt{dd\_reg} of v1 and costs $+2$ flip-flops and $+1$ OR gate per PE, all off the critical path. The MAC itself is unchanged.
+\end{enumerate}
+
+\begin{figure}[H]
+\centering
+\resizebox{0.96\textwidth}{!}{%
+\begin{tikzpicture}[font=\sffamily, >=Stealth]
+    % Outer PE boundary
+    \draw[fill=panelbg, draw=peborder, line width=1.5pt, rounded corners=8pt] (0,0) rectangle (16.2, 8.8);
+    \node[anchor=north west, font=\sffamily\bfseries\normalsize, text=pewave] at (0.3, 8.55) {Processing Element (\texttt{pe.sv}, v2) --- 568 Cells / $2,486.52\,\mu\text{m}^2$};
+
+    % Systolic Forwarding Belt Box (Top)
+    \draw[fill=white, draw=panelborder, thick, rounded corners=5pt] (0.4, 6.7) rectangle (15.8, 8.1);
+    \node[anchor=north west, font=\sffamily\bfseries\footnotesize, text=black!70] at (0.6, 8.0) {Systolic Mesh Forwarding Registers (Unmodified 8-bit Dataflow)};
+
+    % Forwarding FFs
+    \draw[fill=macpink, draw=macpinkborder, thick, rounded corners=3pt] (4.2, 6.9) rectangle (6.5, 7.6);
+    \node[font=\ttfamily\footnotesize] at (5.35, 7.25) {a\_reg[7:0]};
+    
+    \draw[fill=macpink, draw=macpinkborder, thick, rounded corners=3pt] (8.5, 6.9) rectangle (10.8, 7.6);
+    \node[font=\ttfamily\footnotesize] at (9.65, 7.25) {b\_reg[7:0]};
+
+    \draw[fill=gateamber, draw=drainorange, thick, rounded corners=3pt] (12.5, 6.9) rectangle (14.4, 7.6);
+    \node[font=\ttfamily\scriptsize, align=center] at (13.45, 7.25) {a\_nd, b\_nd\\[-2pt](2 flag FFs)};
+
+    % v2: OR of the two flags drives the MAC bank flip
+    \node[draw=drainorange, fill=gateamber, thick, rounded corners=2pt, font=\sffamily\bfseries\tiny, inner sep=2pt] (ornode) at (14.9, 6.05) {OR $\rightarrow$ dd\_in};
+    \draw[thick, drainorange, ->] (13.45, 6.9) -- (13.45, 6.55) -- (14.9, 6.55) -- (ornode.north);
+
+    % Inputs entering PE
+    \draw[very thick, actblue, ->] (-0.6, 7.25) node[left, font=\ttfamily\footnotesize, text=actblue] {a\_in[7:0]} -- (4.2, 7.25);
+    \draw[very thick, actblue, ->] (6.5, 7.25) -- (7.6, 7.25) node[right, font=\ttfamily\footnotesize, text=actblue] {a\_out[7:0]};
+
+    \draw[very thick, wgtgreen, ->] (7.8, 7.25) node[left, font=\ttfamily\footnotesize, text=wgtgreen] {b\_in[7:0]} -- (8.5, 7.25);
+    \draw[very thick, wgtgreen, ->] (10.8, 7.25) -- (11.7, 7.25) node[right, font=\ttfamily\footnotesize, text=wgtgreen] {b\_out[7:0]};
+
+    \draw[thick, black!70, ->] (11.9, 7.25) -- (12.5, 7.25);
+    \draw[thick, black!70, ->] (14.4, 7.25) -- (15.1, 7.25) node[right, font=\ttfamily\scriptsize] {nd\_out};
+
+    % Inner MAC Box
+    \draw[fill=white, draw=maccombborder, line width=1.2pt, rounded corners=6pt] (0.4, 0.35) rectangle (15.8, 6.4);
+    \node[anchor=north west, font=\sffamily\bfseries\small, text=maccombborder!85!black] at (0.6, 6.2) {Operand-Isolated MAC Unit (\texttt{mac.sv}) --- 548 Cells / $2,295.36\,\mu\text{m}^2$};
+
+    % Mode Mask LUT
+    \draw[fill=gateamber, draw=gateamberborder, thick, rounded corners=4pt] (0.7, 2.7) rectangle (3.3, 4.9);
+    \node[font=\sffamily\bfseries\scriptsize, align=center] at (2.0, 4.45) {Mask Decoder\\(\texttt{mode[1:0]})};
+    \node[font=\ttfamily\tiny, align=left] at (2.0, 3.45) {11 $\rightarrow$ 8'b1111\_1111\\10 $\rightarrow$ 8'b1111\_1100\\01 $\rightarrow$ 8'b1111\_0000\\00 $\rightarrow$ 8'b1100\_0000};
+    \draw[very thick, purple!75!black, ->] (-0.6, 3.8) node[left, font=\ttfamily\footnotesize, text=purple!75!black] {mode[1:0]} -- (0.7, 3.8);
+
+    % AND Gating Blocks
+    \draw[fill=gateamber, draw=gateamberborder, thick, rounded corners=3pt] (4.0, 4.6) rectangle (5.3, 5.4);
+    \node[font=\sffamily\bfseries\scriptsize, align=center] at (4.65, 5.0) {8b AND\\[-1pt]\texttt{\& mask}};
+
+    \draw[fill=gateamber, draw=gateamberborder, thick, rounded corners=3pt] (4.0, 2.2) rectangle (5.3, 3.0);
+    \node[font=\sffamily\bfseries\scriptsize, align=center] at (4.65, 2.6) {8b AND\\[-1pt]\texttt{\& mask}};
+
+    % Branch from a_in and b_in into AND gates
+    \draw[thick, actblue, ->] (1.2, 7.25) -- (1.2, 5.15) -- (4.0, 5.15);
+    \draw[thick, wgtgreen, ->] (8.1, 7.25) -- (8.1, 6.5) -- (3.6, 6.5) -- (3.6, 2.75) -- (4.0, 2.75);
+    \draw[thick, gateamberborder!90!black, ->] (3.3, 4.2) -- (3.7, 4.2) -- (3.7, 4.85) -- (4.0, 4.85);
+    \draw[thick, gateamberborder!90!black, ->] (3.3, 3.4) -- (3.7, 3.4) -- (3.7, 2.45) -- (4.0, 2.45);
+
+    % Pipeline Stage 0 Registers
+    \draw[fill=macpink, draw=macpinkborder, thick, rounded corners=3pt] (5.9, 4.6) rectangle (7.3, 5.4);
+    \node[font=\ttfamily\scriptsize, align=center] at (6.6, 5.0) {a\_pipe0\\[1pt][7:0]};
+
+    \draw[fill=macpink, draw=macpinkborder, thick, rounded corners=3pt] (5.9, 2.2) rectangle (7.3, 3.0);
+    \node[font=\ttfamily\scriptsize, align=center] at (6.6, 2.6) {b\_pipe0\\[1pt][7:0]};
+
+    % Pipeline Stage 1 Registers
+    \draw[fill=macpink, draw=macpinkborder, thick, rounded corners=3pt] (7.8, 4.6) rectangle (9.2, 5.4);
+    \node[font=\ttfamily\scriptsize, align=center] at (8.5, 5.0) {a\_pipe1\\[1pt][7:0]};
+
+    \draw[fill=macpink, draw=macpinkborder, thick, rounded corners=3pt] (7.8, 2.2) rectangle (9.2, 3.0);
+    \node[font=\ttfamily\scriptsize, align=center] at (8.5, 2.6) {b\_pipe1\\[1pt][7:0]};
+
+    \draw[thick, ->] (5.3, 5.0) -- (5.9, 5.0);
+    \draw[thick, ->] (7.3, 5.0) -- (7.8, 5.0);
+    \draw[thick, ->] (5.3, 2.6) -- (5.9, 2.6);
+    \draw[thick, ->] (7.3, 2.6) -- (7.8, 2.6);
+
+    % 8x8 Signed Multiplier
+    \draw[fill=maccomb, draw=maccombborder, thick, rounded corners=4pt] (9.7, 2.9) rectangle (11.4, 4.7);
+    \node[font=\sffamily\bfseries\footnotesize, align=center] at (10.55, 3.95) {$8 \times 8$\\Signed\\Multiplier};
+    \node[font=\ttfamily\tiny, text=black!70] at (10.55, 3.15) {prod[15:0]};
+
+    \draw[thick, ->] (9.2, 5.0) -- (9.45, 5.0) -- (9.45, 4.2) -- (9.7, 4.2);
+    \draw[thick, ->] (9.2, 2.6) -- (9.45, 2.6) -- (9.45, 3.4) -- (9.7, 3.4);
+
+    % Sign Extend Block
+    \draw[fill=maccomb!60, draw=maccombborder, thick, rounded corners=3pt] (11.8, 3.3) rectangle (13.0, 4.3);
+    \node[font=\sffamily\scriptsize, align=center] at (12.4, 3.8) {Sign-Ext\\16b $\rightarrow$ 32b};
+    \draw[thick, ->] (11.4, 3.8) -- (11.8, 3.8);
+
+    % 32-bit Adder
+    \draw[fill=maccomb, draw=maccombborder, thick, rounded corners=4pt] (13.4, 3.2) rectangle (14.4, 4.4);
+    \node[font=\sffamily\bfseries\small, align=center] at (13.9, 3.8) {$+$\\[-2pt]\scriptsize 32b};
+    \draw[thick, ->] (13.0, 3.8) -- (13.4, 3.8);
+
+    % Ping-Pong Accumulators acc0 and acc1
+    \draw[fill=macpink, draw=macpinkborder, thick, rounded corners=3pt] (13.1, 4.9) rectangle (15.4, 5.7);
+    \node[font=\ttfamily\scriptsize, align=center] at (14.25, 5.3) {acc0[31:0] (32b)};
+
+    \draw[fill=macpink, draw=macpinkborder, thick, rounded corners=3pt] (13.1, 1.9) rectangle (15.4, 2.7);
+    \node[font=\ttfamily\scriptsize, align=center] at (14.25, 2.3) {acc1[31:0] (32b)};
+
+    % Connections Adder <-> Accumulators
+    \draw[thick, ->] (14.4, 4.0) -- (14.7, 4.0) -- (14.7, 4.9);
+    \draw[thick, ->] (14.4, 3.6) -- (14.7, 3.6) -- (14.7, 2.7);
+    \draw[thick, ->] (13.9, 4.9) -- (13.9, 4.4);
+    \draw[thick, ->] (13.9, 2.7) -- (13.9, 3.2);
+
+    % Output Readout MUX
+    \draw[fill=gateamber!70, draw=gateamberborder, thick, rounded corners=2pt] (13.4, 0.65) rectangle (15.1, 1.35);
+    \node[font=\sffamily\bfseries\scriptsize] at (14.25, 1.0) {Read MUX (\texttt{rd\_phase})};
+    \draw[thick, ->] (15.1, 2.3) -- (15.1, 1.6) -- (14.6, 1.6) -- (14.6, 1.35);
+    \draw[thick, ->] (15.4, 5.3) -- (15.55, 5.3) -- (15.55, 1.0) -- (15.1, 1.0);
+    \draw[very thick, drainorange, ->] (14.25, 0.65) -- (14.25, -0.3) node[below, font=\ttfamily\footnotesize, text=drainorange] {c\_out[31:0]};
+
+    % Critical Path Annotation
+    \draw[thick, red!75!black, dashed, rounded corners=4pt] (7.65, 1.75) rectangle (15.65, 5.85);
+    \node[anchor=south east, font=\sffamily\bfseries\scriptsize, text=red!75!black] at (13.0, 5.45) {Critical Path: 3,411\,ps (Slack: 6,589\,ps)};
+\end{tikzpicture}%
+}
+\caption{Internal microarchitecture of a single Processing Element (\texttt{pe.sv}, v2) and Operand-Isolated MAC (\texttt{mac.sv}, unchanged). Placing the AND-gate bit-mask prior to \texttt{a\_pipe0}/\texttt{b\_pipe0} isolates it completely from the Stage 1-to-Accumulator critical path. Orange marks the v2 change: two forwarded flag flip-flops and the OR that drives the accumulator bank flip.}
+\label{fig:pe_microarch}
+\end{figure}
+
+\subsection{MSB-Aligned Operand Isolation and Partial-Product Matrix Gating}
+In signed two's complement arithmetic, zeroing the MSBs of a negative $k$-bit operand corrupts its sign bit, whereas sign-extending the MSBs causes upper bits to toggle every time the operand changes sign, destroying dynamic power savings. Following data-gating principles, we align reduced-precision $k$-bit signed operands to the \textbf{MSBs} of the 8-bit bus and force the $(8-k)$ \textbf{LSBs to zero}, as illustrated in Figure \ref{fig:precision_modes}:
+
+$$\tilde{A} = A_{k\text{-bit}} \cdot 2^{8-k}, \qquad \tilde{B} = B_{k\text{-bit}} \cdot 2^{8-k} \implies \sum (\tilde{A} \times \tilde{B}) = 2^{2(8-k)} \sum (A_{k\text{-bit}} \times B_{k\text{-bit}})$$
+
+The product is exact: $|\tilde{A}\tilde{B}| \leq 2^{14}$ fits the 16-bit signed product, and for tiles of up to 576 elements $|\text{acc}| < 2^{23.2}$, so the 32-bit accumulator never overflows in any mode. On aligned data the mask is the identity (it floors any byte to a multiple of $2^{8-k}$), which the exhaustive MAC test in Section~\ref{sec:verif} confirms. Because the scaling factor $2^{2(8-k)}$ is constant across an entire tile of uniform precision, the 32-bit accumulator sums the shifted products without accuracy loss, and the exact dot product is recovered at the array drain via a zero-cost hardwired right-shift ($\gg 0$, $\gg 4$, $\gg 8$, or $\gg 12$). Inside the $8 \times 8$ multiplier array (64 partial-product AND gates), forcing the LSBs to zero electrically silences $43.75\%$ (6-bit), $75.0\%$ (4-bit), and $93.75\%$ (2-bit) of the partial-product matrix.
+
+\begin{figure}[H]
+\centering
+\resizebox{\textwidth}{!}{%
+\begin{tikzpicture}[font=\sffamily]
+    % Panel 1: 8x8 Mode
+    \begin{scope}[xshift=0cm]
+        \draw[fill=panelbg, draw=panelborder, thick, rounded corners=5pt] (0,0) rectangle (4.2, 5.8);
+        \node[font=\sffamily\bfseries\small, text=pewave] at (2.1, 5.45) {8-bit Mode (\texttt{mode=2'b11})};
+        \node[font=\ttfamily\scriptsize, fill=maccomb, draw=maccombborder, inner sep=2pt] at (2.1, 4.95) {Mask: 8'b1111\_1111};
+        
+        % 8x8 grid
+        \foreach \x in {0,...,7} {
+            \foreach \y in {0,...,7} {
+                \draw[fill=maccomb, draw=maccombborder!80] (0.5+\x*0.4, 1.3+\y*0.4) rectangle (0.9+\x*0.4, 1.7+\y*0.4);
+            }
+        }
+        \node[font=\sffamily\bfseries\footnotesize, text=pewave, align=center] at (2.1, 2.9) {64 / 64 Active\\(100\% Toggling)};
+        \node[font=\sffamily\scriptsize, align=center, text=black!80] at (2.1, 0.65) {Active Bits: \texttt{[7:0]}\\Host Shift: $\gg 0$ ($2^0$)};
+    \end{scope}
+
+    % Panel 2: 6x6 Mode
+    \begin{scope}[xshift=4.5cm]
+        \draw[fill=panelbg, draw=panelborder, thick, rounded corners=5pt] (0,0) rectangle (4.2, 5.8);
+        \node[font=\sffamily\bfseries\small, text=pewave] at (2.1, 5.45) {6-bit Mode (\texttt{mode=2'b10})};
+        \node[font=\ttfamily\scriptsize, fill=gateamber, draw=gateamberborder, inner sep=2pt] at (2.1, 4.95) {Mask: 8'b1111\_1100};
+        
+        % 8x8 grid (top-left 6x6 active: x in 0..5, y in 2..7)
+        \foreach \x in {0,...,7} {
+            \foreach \y in {0,...,7} {
+                \ifnum\x<6
+                    \ifnum\y>1
+                        \draw[fill=maccomb, draw=maccombborder!80] (0.5+\x*0.4, 1.3+\y*0.4) rectangle (0.9+\x*0.4, 1.7+\y*0.4);
+                    \else
+                        \draw[fill=inactivegray, draw=black!25] (0.5+\x*0.4, 1.3+\y*0.4) rectangle (0.9+\x*0.4, 1.7+\y*0.4);
+                    \fi
+                \else
+                    \draw[fill=inactivegray, draw=black!25] (0.5+\x*0.4, 1.3+\y*0.4) rectangle (0.9+\x*0.4, 1.7+\y*0.4);
+                \fi
+            }
+        }
+        \node[font=\sffamily\bfseries\scriptsize, text=pewave, align=center] at (1.7, 3.3) {36/64 Active\\(56.25\%)};
+        \node[font=\sffamily\scriptsize, text=black!55] at (2.7, 1.7) {28 Gated (0)};
+        \node[font=\sffamily\scriptsize, align=center, text=black!80] at (2.1, 0.65) {Active: \texttt{[7:2]}, Gated: \texttt{[1:0]}\\Host Shift: $\gg 4$ ($\div 16$)};
+    \end{scope}
+
+    % Panel 3: 4x4 Mode
+    \begin{scope}[xshift=9.0cm]
+        \draw[fill=panelbg, draw=panelborder, thick, rounded corners=5pt] (0,0) rectangle (4.2, 5.8);
+        \node[font=\sffamily\bfseries\small, text=pewave] at (2.1, 5.45) {4-bit Mode (\texttt{mode=2'b01})};
+        \node[font=\ttfamily\scriptsize, fill=gateamber, draw=gateamberborder, inner sep=2pt] at (2.1, 4.95) {Mask: 8'b1111\_0000};
+        
+        % 8x8 grid (top-left 4x4 active: x in 0..3, y in 4..7)
+        \foreach \x in {0,...,7} {
+            \foreach \y in {0,...,7} {
+                \ifnum\x<4
+                    \ifnum\y>3
+                        \draw[fill=maccomb, draw=maccombborder!80] (0.5+\x*0.4, 1.3+\y*0.4) rectangle (0.9+\x*0.4, 1.7+\y*0.4);
+                    \else
+                        \draw[fill=inactivegray, draw=black!25] (0.5+\x*0.4, 1.3+\y*0.4) rectangle (0.9+\x*0.4, 1.7+\y*0.4);
+                    \fi
+                \else
+                    \draw[fill=inactivegray, draw=black!25] (0.5+\x*0.4, 1.3+\y*0.4) rectangle (0.9+\x*0.4, 1.7+\y*0.4);
+                \fi
+            }
+        }
+        \node[font=\sffamily\bfseries\tiny, text=pewave, align=center] at (1.3, 3.7) {16/64\\Active\\(25\%)};
+        \node[font=\sffamily\scriptsize, text=black!55, align=center] at (2.5, 2.1) {48/64 Gated\\(75\% Frozen)};
+        \node[font=\sffamily\scriptsize, align=center, text=black!80] at (2.1, 0.65) {Active: \texttt{[7:4]}, Gated: \texttt{[3:0]}\\Host Shift: $\gg 8$ ($\div 256$)};
+    \end{scope}
+
+    % Panel 4: 2x2 Mode
+    \begin{scope}[xshift=13.5cm]
+        \draw[fill=panelbg, draw=panelborder, thick, rounded corners=5pt] (0,0) rectangle (4.2, 5.8);
+        \node[font=\sffamily\bfseries\small, text=pewave] at (2.1, 5.45) {2-bit Mode (\texttt{mode=2'b00})};
+        \node[font=\ttfamily\scriptsize, fill=gateamber, draw=gateamberborder, inner sep=2pt] at (2.1, 4.95) {Mask: 8'b1100\_0000};
+        
+        % 8x8 grid (top-left 2x2 active: x in 0..1, y in 6..7)
+        \foreach \x in {0,...,7} {
+            \foreach \y in {0,...,7} {
+                \ifnum\x<2
+                    \ifnum\y>5
+                        \draw[fill=maccomb, draw=maccombborder!80] (0.5+\x*0.4, 1.3+\y*0.4) rectangle (0.9+\x*0.4, 1.7+\y*0.4);
+                    \else
+                        \draw[fill=inactivegray, draw=black!25] (0.5+\x*0.4, 1.3+\y*0.4) rectangle (0.9+\x*0.4, 1.7+\y*0.4);
+                    \fi
+                \else
+                    \draw[fill=inactivegray, draw=black!25] (0.5+\x*0.4, 1.3+\y*0.4) rectangle (0.9+\x*0.4, 1.7+\y*0.4);
+                \fi
+            }
+        }
+        \node[font=\sffamily\bfseries\tiny, text=pewave] at (0.9, 4.1) {4/64};
+        \node[font=\sffamily\scriptsize, text=black!55, align=center] at (2.3, 2.5) {60/64 Gated\\(93.75\% Frozen)};
+        \node[font=\sffamily\scriptsize, align=center, text=black!80] at (2.1, 0.65) {Active: \texttt{[7:6]}, Gated: \texttt{[5:0]}\\Host Shift: $\gg 12$ ($\div 4096$)};
+    \end{scope}
+\end{tikzpicture}%
+}
+\caption{MSB-aligned operand isolation across all four precision modes inside the $8 \times 8$ multiplier partial-product matrix. Blue cells indicate active MSB partial products; grey cells indicate LSB partial products frozen at logic \texttt{0}.}
+\label{fig:precision_modes}
+\end{figure}
+
+\section{Functional Verification (new in v2)}
+\label{sec:verif}
+Every bench is self-checking and computes its own golden values (Icarus Verilog 12, \texttt{-g2012}, $8 \times 8$ design point). All checks pass on the v2 RTL (Table~\ref{tab:verif}). Run against the October array, the back-to-back stream bench (R3) fails on roughly 87\% of outputs, which confirms both the bug and that R3 detects it. Junk-LSB stimulus puts random bits below the active width; it is the only stimulus that catches a wrong mask or an unconnected \texttt{mode}.
+
+\begin{table}[H]
+\centering
+\caption{Functional Verification of the Unified v2 Array (re-run December 2, 2026)}
+\label{tab:verif}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{llp{7.2cm}cc}
+\toprule
+\textbf{\#} & \textbf{Bench} & \textbf{What it checks} & \textbf{Checks} & \textbf{Result} \\
+\midrule
+R1 & \texttt{tb\_mac\_mp.sv} & MAC alone, every mode: every $k$-bit pair (T1), junk-LSB bytes floored by the mask (T2), 40 random dot products $K \leq 600$ with bank flips (T3), co-design vectors (T4) & 107,957 & \textbf{PASS} (0 errors) \\
+R2 & \texttt{tb\_sysarray\_accuracy.sv} & $8 \times 8$ array, one tile per mode, full $k$-bit range & $4 \times 64$ & \textbf{PASS} (64/64 exact) \\
+R3 & \texttt{tb\_sysarray\_mp.sv} & $8 \times 8$ array, 300 back-to-back random tiles per mode, random stalls, clean and junk LSBs & 19,200 $\times$ 8 runs & \textbf{PASS} (8/8) \\
+P & \texttt{tb\_sysarray\_power.sv} & 10,000-cycle real-trace power stimulus per mode (VCD) & 4 VCDs & generated \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+As a cross-check before synthesis, the flip-flop toggle counts of the four v2 power VCDs were measured with \texttt{scripts/vcd\_toggles.py} (Table~\ref{tab:toggles}). Toggles are a switching-activity proxy, not power: they ignore capacitance, glitches and the clock tree.
+
+\begin{table}[H]
+\centering
+\caption{Flip-Flop Bit Toggles in the v2 Array over 10,000 Cycles of the Real Traces}
+\label{tab:toggles}
+\begin{tabular}{lcccccc}
+\toprule
+\textbf{Mode} & \textbf{Operand} & \textbf{Forwarding} & \textbf{Accumulator} & \textbf{Flags} & \textbf{All Flops} & \textbf{vs.\ 8-bit} \\
+\midrule
+8-bit & 10,156,928 & 5,078,464 & 5,813,801 & 437,319 & 21,486,512 & --- \\
+6-bit & 7,676,960 & 3,838,480 & 4,602,431 & 437,319 & 16,555,190 & $-$23.0\% \\
+4-bit & 5,150,752 & 2,575,376 & 3,338,308 & 437,319 & 11,501,755 & $-$46.5\% \\
+2-bit & 2,566,528 & 1,283,264 & 1,821,349 & 437,319 & 6,108,460 & $-$71.6\% \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Synthesis Results: Hardwired Baselines vs.\ Unified Array}
+
+\subsection{Stage 1: Isolated Hardwired MAC Synthesis Results (unchanged)}
+Table \ref{tab:mac_results} summarizes the physical scaling metrics of a single isolated MAC unit when synthesized independently for each operand bitwidth.
+
+\begin{table}[H]
+\centering
+\caption{Area, Power, and Timing Metrics for Isolated Hardwired MAC Configurations}
+\label{tab:mac_results}
+\begin{tabular}{lcccc}
+\toprule
+\textbf{Metric} & \textbf{8-bit MAC} & \textbf{6-bit MAC} & \textbf{4-bit MAC} & \textbf{2-bit MAC} \\
+\midrule
+\textbf{Cell Count} & 460 & 382 & 325 & 336 \\
+\textbf{Cell Area} ($\mu\text{m}^2$) & 2,080.08 & 1,767.24 & 1,522.08 & 1,337.04 \\
+\textbf{Dynamic Power} ($\mu\text{W}$) & 515.83 & 434.10 & 319.45 & 163.93 \\
+\textbf{Leakage Power} ($\text{nW}$) & 99.62 & 82.64 & 68.46 & 48.58 \\
+\textbf{Timing Slack} ($\text{ps}$) & 6,494 & 7,010 & 7,373 & 7,301 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Stage 2: Hardwired 64-MAC ($8 \times 8$) Systolic Array Baselines (unchanged)}
+Table \ref{tab:sysarray_results} details the full-system metrics when four separate $8 \times 8$ systolic arrays are synthesized with hardwired operand bitwidths (\texttt{ACT\_W} $\in \{8, 6, 4, 2\}$). These metrics represent the theoretical physical floor for each precision.
+
+\begin{table}[H]
+\centering
+\caption{Area, Power, and Timing Metrics for Hardwired 64-MAC ($8 \times 8$) Systolic Array Baselines}
+\label{tab:sysarray_results}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{lcccc}
+\toprule
+\textbf{Metric} & \textbf{8-bit Array} & \textbf{6-bit Array} & \textbf{4-bit Array} & \textbf{2-bit Array} \\
+\midrule
+\textbf{Total Array Cell Count} & 35,264 & 31,648 & 28,096 & 26,912 \\
+\textbf{Total Array Area} ($\mu\text{m}^2$) & 156,072.96 & 134,150.40 & 114,992.64 & 100,949.76 \\
+\textbf{Per-PE Cell Count / Area} ($\mu\text{m}^2$) & 553 / 2,459.52 & 496 / 2,111.76 & 440 / 1,807.20 & 421 / 1,582.56 \\
+\textbf{Per-MAC Cell Count / Area} ($\mu\text{m}^2$) & 533 / 2,268.36 & 480 / 1,962.36 & 428 / 1,699.56 & 413 / 1,516.68 \\
+\midrule
+\textbf{Dynamic Power} ($\text{mW}$) & 26.58 & 18.61 & 12.28 & 8.02 \\
+\textbf{Leakage Power} ($\mu\text{W}$) & 7.65 & 6.34 & 5.07 & 4.28 \\
+\textbf{Timing Slack} ($\text{ps}$) & 6,589 & 7,070 & 7,670 & 7,843 \\
+\midrule
+\textbf{Average Dynamic Power per PE} ($\text{mW}$) & $\sim$0.40 & $\sim$0.28 & $\sim$0.18 & $\sim$0.11 \\
+\textbf{Ideal Power Reduction vs.\ 8-bit} & \textbf{Baseline} & \textbf{$-$29.9\%} & \textbf{$-$53.8\%} & \textbf{$-$69.8\%} \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+\subsection{Stage 3: Unified Operand-Isolated 64-MAC ($8 \times 8$) Systolic Array (v2)}
+\label{sec:stage3}
+Table \ref{tab:unified_comparison} presents the physical synthesis metrics of the corrected \textbf{Unified Operand-Isolated $8 \times 8$ Systolic Array (v2)} and compares its multi-mode power performance directly against the hardwired ideal baselines.
+
+\begin{table}[H]
+\centering
+\caption{Physical and Dynamic Power Comparison: Hardwired Baselines vs.\ Unified Operand-Isolated Array (v2)}
+\label{tab:unified_comparison}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{lcccc}
+\toprule
+\textbf{Metric} & \textbf{8-bit Mode} & \textbf{6-bit Mode} & \textbf{4-bit Mode} & \textbf{2-bit Mode} \\
+ & (\texttt{mode=2'b11}) & (\texttt{mode=2'b10}) & (\texttt{mode=2'b01}) & (\texttt{mode=2'b00}) \\
+\midrule
+\textbf{Unified Array Cell Count} & \multicolumn{4}{c}{\textbf{36,224} ($+2.72\%$ vs.\ Hardwired 8-bit Baseline; $+129$ cells vs.\ v1)} \\
+\textbf{Unified Array Total Area} ($\mu\text{m}^2$) & \multicolumn{4}{c}{\textbf{157,800.96} ($+1,728.00\,\mu\text{m}^2$ / $+1.11\%$ vs.\ Hardwired 8-bit Baseline; $+0.56\%$ vs.\ v1)} \\
+\textbf{Unified Per-PE Area (Interior)} ($\mu\text{m}^2$) & \multicolumn{4}{c}{\textbf{2,486.52} (568 cells; MAC: 548 cells / $2,295.36\,\mu\text{m}^2$)} \\
+\textbf{Unified Timing Slack (10\,ns clk)} ($\text{ps}$) & \multicolumn{4}{c}{\textbf{6,589} (Critical Path: $3,411\,\text{ps}$ --- \textbf{0\,ps degradation})} \\
+\midrule
+\textbf{Unified Dynamic Power} ($\text{mW}$) & 26.39 & 20.70 & 15.44 & 10.75 \\
+\textbf{Unified Leakage Power} ($\mu\text{W}$) & 7.74 & 7.58 & 7.44 & 7.28 \\
+\textbf{Unified Total Power} ($\text{mW}$) & 26.40 & 20.71 & 15.45 & 10.76 \\
+\textbf{Unified Average PE Power} ($\text{mW}$) & $\sim$0.41 & $\sim$0.32 & $\sim$0.24 & $\sim$0.17 \\
+\midrule
+\textbf{Ideal Hardwired Dynamic Power} ($\text{mW}$) & 26.58 & 18.61 & 12.28 & 8.02 \\
+\textbf{Flexibility Power ``Tax''} ($\text{mW}$) & $-0.19^*$ & $+2.09$ & $+3.16$ & $+2.73$ \\
+\textbf{Unified Power Savings vs.\ 8-bit} & \textbf{Baseline} & \textbf{$-$21.6\%} & \textbf{$-$41.5\%} & \textbf{$-$59.3\%} \\
+\bottomrule
+\end{tabular}%
+}
+\vspace{2pt}
+\parbox{\textwidth}{\footnotesize $^*$Note: The minor $-0.19\,\text{mW}$ delta at 8-bit mode arises from quantized BFloat16 benchmark trace statistics and slight logic restructuring around the input gating cones.}
+\end{table}
+
+\subsection{v1 vs.\ v2: The Cost of the Correction}
+Table~\ref{tab:v1v2} compares the October array (v1) with the corrected array (v2). The correction is nearly free in area, free in timing, and leaves the power savings unchanged to within 0.3 points.
+
+\begin{table}[H]
+\centering
+\caption{October (v1) vs.\ Corrected (v2) Unified Operand-Isolated Array}
+\label{tab:v1v2}
+\begin{tabular}{lccc}
+\toprule
+\textbf{Metric} & \textbf{v1 (Oct.\ 18)} & \textbf{v2 (Dec.\ 2)} & \textbf{$\Delta$} \\
+\midrule
+\textbf{Cell Count} & 36,095 & 36,224 & $+129$ ($+0.36\%$) \\
+\textbf{Total Area} ($\mu\text{m}^2$) & 156,927.24 & 157,800.96 & $+873.72$ ($+0.56\%$) \\
+\textbf{Timing Slack} ($\text{ps}$) & 6,589 & 6,589 & 0 \\
+\midrule
+\textbf{Dynamic Power, 8-bit} ($\text{mW}$) & 26.12 & 26.39 & $+0.27$ ($+1.0\%$) \\
+\textbf{Dynamic Power, 6-bit} ($\text{mW}$) & 20.56 & 20.70 & $+0.14$ ($+0.7\%$) \\
+\textbf{Dynamic Power, 4-bit} ($\text{mW}$) & 15.37 & 15.44 & $+0.07$ ($+0.5\%$) \\
+\textbf{Dynamic Power, 2-bit} ($\text{mW}$) & 10.71 & 10.75 & $+0.04$ ($+0.4\%$) \\
+\midrule
+\textbf{Savings vs.\ 8-bit, 6-bit} & $-$21.3\% & $-$21.6\% & $-0.3$ pts \\
+\textbf{Savings vs.\ 8-bit, 4-bit} & $-$41.2\% & $-$41.5\% & $-0.3$ pts \\
+\textbf{Savings vs.\ 8-bit, 2-bit} & $-$59.0\% & $-$59.3\% & $-0.3$ pts \\
+\midrule
+\textbf{Correct on Back-to-Back Tiles} & No (columns 1--7) & \textbf{Yes} & fixed \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The toggle proxy (Table~\ref{tab:toggles}) predicted somewhat smaller savings for v2 ($-23/-47/-72\%$ in toggles against $-25/-51/-76\%$ for v1), because in v2 every PE restarts its accumulator once per tile. In Genus this effect is negligible: most dynamic power is in the $8 \times 8$ multiplier logic and the operand pipeline, which the mask silences in exactly the same way in both versions, while the extra accumulator and flag activity is a small share of the total.
+
+\section{Architectural Analysis and Key Conclusions}
+
+\begin{enumerate}
+    \item \textbf{Functionally Correct in Every Precision:} The arithmetic is exact in all four modes (107,957 exhaustive MAC checks), and the v2 array produces correct results on back-to-back tiles with stalls, which is how it runs inside NOVA4. The October array did not: columns 1--7 never switched accumulator banks.
+    \item \textbf{Accumulator Dominance (The Fixed Area and Power Floor):} Across both hardwired and unified designs, power and area do not scale linearly to zero as operand bitwidth shrinks. Each of the 64 PEs houses two 32-bit ping-pong accumulators (\texttt{acc0}, \texttt{acc1}) and a 32-bit adder, totaling 4,096 accumulator flip-flops, the largest single block of sequential state in the array. In the hardwired baselines, this 32-bit infrastructure imposes an area floor of $\sim 100,950\,\mu\text{m}^2$ and a dynamic power floor of $\sim 6\text{--}7\,\text{mW}$.
+    \item \textbf{Small Silicon Area Overhead ($+1.11\%$):} Run-time 4-mode operand isolation plus the corrected flag network increases the total cell count by 960 cells ($35,264 \rightarrow 36,224$) and total silicon area by $1,728.00\,\mu\text{m}^2$ ($156,072.96 \rightarrow 157,800.96\,\mu\text{m}^2$, or $+27.00\,\mu\text{m}^2$ per PE). The flag correction alone accounts for $+129$ cells and $+873.72\,\mu\text{m}^2$ ($+0.56\%$ over v1). By enforcing tile-level uniform precision via a compiler-driven 2-bit CSR rather than fine-grained sub-word multiplexers, the architecture avoids the $15\text{--}28\%$ area and energy overhead typical of multiplexed sub-word parallel MACs.
+    \item \textbf{Zero Critical-Path Timing Penalty ($6,589\,\text{ps}$ Slack):} In the hardwired 8-bit array, the v1 array and the v2 array, the critical path launches from \texttt{b\_pipe1\_reg[1]/CP}, traverses the $8 \times 8$ multiplier (\texttt{mul\_59\_38}) and 32-bit adder (\texttt{add\_81\_32}), and captures at \texttt{acc1\_reg[30]/D} in exactly $3,411\,\text{ps}$ ($6,589\,\text{ps}$ slack). The operand-isolation AND gates sit \emph{before} the Stage 0 pipeline registers (\texttt{a\_pipe0}, \texttt{b\_pipe0}) and the v2 flag logic sits outside the datapath, so both are completely decoupled from the arithmetic critical path.
+    \item \textbf{Quantifying the ``Flexibility Tax'' of Unified Silicon:} Comparing the unified array against the hardwired baselines isolates the exact physical cost of run-time flexibility. In 6-, 4- and 2-bit modes, the v2 array consumes $+2.09$, $+3.16$ and $+2.73\,\text{mW}$ more dynamic power than the corresponding hardwired arrays. This overhead stems from: (a) un-gated LSB wires on the systolic forwarding belts (\texttt{a\_out}, \texttt{b\_out}) prior to the MAC mask, (b) clock tree pin capacitance across all 8-bit pipeline flip-flops, and (c) higher internal wire capacitance of the full $8 \times 8$ multiplier tree. Even with this tax, operand isolation eliminates \textbf{59.3\% of total array dynamic power} at 2-bit precision.
+\end{enumerate}
+
+\section*{Appendix: Reproducing the v2 Results}
+\addcontentsline{toc}{section}{Appendix: Reproducing the v2 Results}
+Locally (Icarus Verilog), \texttt{cd mixed\_precision/nova\_testing\_v2 \&\& ./scripts/run\_all.sh} runs every check and writes the four power VCDs \texttt{sysarray\_v2\_\{8x8,6x6,4x4,2x2\}.vcd}. On the Genus host, the October TCL script is reused with the VCD scope changed to \texttt{tb\_sysarray\_power/uut}. Two pitfalls were hit during this re-run:
+\begin{itemize}
+    \item The v2 \texttt{array.sv} defaults to \texttt{ROWS = COLS = 4}. Both defaults must be set to 8 before synthesis; otherwise a plain \texttt{elaborate sysarray} builds a $4 \times 4$ array (9,024 cells, $39,116\,\mu\text{m}^2$).
+    \item \texttt{elaborate sysarray -parameters \{8 8 8 32 3\}} must not be used with the October TCL: it renames the design, which breaks the \texttt{/designs/sysarray} path in the \texttt{execute\_jobs} workaround, and \texttt{syn\_map} segfaults.
+\end{itemize}
+
+\end{document}

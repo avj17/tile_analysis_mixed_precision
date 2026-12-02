@@ -1,0 +1,740 @@
+diff --git a/rtl/accel/array/MAC/mac.sv b/rtl/accel/array/MAC/mac.sv
+index c0723a9..799ec6d 100644
+--- a/rtl/accel/array/MAC/mac.sv
++++ b/rtl/accel/array/MAC/mac.sv
+@@ -1,88 +1,186 @@
++// ------------------------------------------------------------
++// mac.sv — the PE's multiply-accumulate, with PING-PONG accumulators.
++//
++// PIPELINE: MAC_STAGES deep, and the depth is a real knob.
++//   MAC_STAGES-1 operand register stages, then the accumulator.
++// im2col_pkg derives DD_OFFSET = MAC_STAGES - 1 and TAIL_LEN from it,
++// so re-pipelining this module is a config change rather than a
++// silent breakage of the streaming contract.
++//
++// ------------------------------------------------------------
++// WHY `*` AND NOT THE BOOTH RADIX-4 TREE
++// ------------------------------------------------------------
++// This module used to build the product by hand: a Booth radix-4
++// encoder emitting exactly FOUR partial products, four sign-extending
++// wired shifters and a 3:2 compressor tree (MAC/adder.sv, MAC/sla.sv,
++// both deleted). That was hardwired to an 8-bit multiplier in three
++// places, so ACT_W was un-parameterisable whatever the package said.
++// An exact signed product is an exact signed product, so `*` is
++// behaviour-identical and lets Genus pick the architecture.
++//
++// ------------------------------------------------------------
++// PING-PONG: TWO BANKS, AND WHY IT COSTS NOTHING
++// ------------------------------------------------------------
++// A tile's accumulators used to be held in THREE places: this
++// accumulator, a c_out latch per PE in array.sv, and a central
++// `shadow` register in im2col_engine. The engine snapshotted the
++// whole grid on collect_done and then wiped the array with a global
++// `arr_clr`, and TAIL_LEN existed to give that wipe somewhere to
++// happen -- 12 dead cycles on every tile at 4x4, growing as 2*DIM.
++//
++// Two banks per PE replace all three. Tile N accumulates into bank
++// N%2 while the drain reads bank (N-1)%2, so the finished value holds
++// itself and there is nothing to snapshot and nothing to clear:
++//
++//    2 * ROWS*COLS*ACC_W flops   (two banks)
++//  vs  3 * ROWS*COLS*ACC_W flops (accumulator + latch + shadow)
++//
++// -- a NET SAVING of one full grid, 512 flops at 4x4 and 8192 at
++// 16x16, plus the global arr_clr broadcast net disappears.
++//
++// ------------------------------------------------------------
++// HOW THE BANK IS SELECTED, AND WHY THERE IS NO NEW BELT WIRE
++// ------------------------------------------------------------
++// The obvious implementation gives the belts a second shadow bit
++// marking each tile's first element. It is not necessary: the
++// data_done flag ALREADY rides the belts beside the data and is
++// already forwarded PE to PE, so it arrives at every PE with exactly
++// the operands' latency. Pipelining it to the accumulate stage and
++// toggling the bank there is sufficient.
++//
++// Writing L = BELT_BASE + r + c for PE[r][c] and T for the cycle a
++// tile's element 0 is pushed:
++//
++//   last real element (k = K-1)  reaches the accumulate stage at
++//                                T + K + L + MAC_STAGES - 2
++//   data_done (pushed at index K + DD_OFFSET - 1)   at
++//                                T + K + L + DD_OFFSET + MAC_STAGES - 2
++//   next tile's element 0        at
++//                                T + K + TAIL_LEN + L + MAC_STAGES - 1
++//
++// The flip must land strictly after the first and no later than the
++// third, which reduces to
++//
++//        DD_OFFSET > 0     and     TAIL_LEN >= DD_OFFSET - 1
++//
++// so the tail floor is DD_OFFSET-1 = 1, set by the MAC's own pipeline
++// depth rather than by the mesh diameter. It no longer grows with the
++// array. Getting to a tail of ZERO would need that extra belt bit and
++// buys one cycle per tile (~0.2% here), which does not pay for the
++// flops.
++//
++// On the flip cycle the bank is WRITTEN rather than accumulated, so
++// the new tile starts from its own first product. At TAIL_LEN = 1 the
++// flip cycle IS the next tile's first accumulate; at larger TAIL_LEN
++// it lands on a tail zero and the bank is simply zeroed early. One
++// rule covers both.
++// ------------------------------------------------------------
+ module mac #(
+-    parameter int ACT_W      = 8,   // PERMANENTLY LOCKED TO 8
++    parameter int ACT_W      = 8,
+     parameter int ACC_W      = 32,
+     parameter int MAC_STAGES = 3
+ ) (
+     input  wire                clk,
+     input  wire                rst,
+-    input  wire                ce,
+-    input  wire [1:0]          mode,     // 2'b11=8b, 2'b10=6b, 2'b01=4b, 2'b00=2b
++    input  wire                ce,       // 1 = advance, 0 = hold for a stall
++    input  wire [1:0]          mode,     // 11=INT8 10=INT6 01=INT4 00=INT2
+     input  wire [ACT_W-1:0]    a,
+     input  wire [ACT_W-1:0]    b,
+-    input  wire                dd_in,
+-    input  wire                rd_phase,
+-    output wire [ACC_W-1:0]    result
++    input  wire                dd_in,    // this PE's data-done flag, at its input
++    input  wire                rd_phase, // which bank the drain is reading
++    output wire [ACC_W-1:0]    result    // = acc[rd_phase]
+ );
+ 
++  localparam int OPS    = MAC_STAGES - 1;   // operand stages ahead of the multiply
+   localparam int PROD_W = 2 * ACT_W;
+ 
+-  // OPERAND ISOLATION (DATA GATING) MASK
++`ifndef SYNTHESIS
++  initial begin
++    if (MAC_STAGES < 2)
++      $fatal(1, "mac: MAC_STAGES=%0d needs at least one operand stage plus \
++the accumulator", MAC_STAGES);
++    if (ACC_W < PROD_W)
++      $fatal(1, "mac: ACC_W=%0d cannot even hold one %0dx%0d product",
++             ACC_W, ACT_W, ACT_W);
++  end
++`endif
++
++  // ── operand + flag pipeline ───────────────────────────────
++  // The flag is pipelined to exactly the same depth as the operands,
++  // which is what aligns the bank flip with the products.
++  // Operand isolation: zero the (8-k) LSBs of MSB-aligned k-bit operands
++  // before the first pipeline register, so those flops and the matching
++  // partial products never toggle.
+   reg [ACT_W-1:0] mask;
+   always @(*) begin
+-    case(mode)
+-      2'b11: mask = 8'b1111_1111; // 8-bit: all bits active
+-      2'b10: mask = 8'b1111_1100; // 6-bit: top 6 active, bottom 2 gated
+-      2'b01: mask = 8'b1111_0000; // 4-bit: top 4 active, bottom 4 gated
+-      2'b00: mask = 8'b1100_0000; // 2-bit: top 2 active, bottom 6 gated
+-      default: mask = 8'b1111_1111;
++    case (mode)
++      2'b11:   mask = 8'hFF;   // INT8
++      2'b10:   mask = 8'hFC;   // INT6
++      2'b01:   mask = 8'hF0;   // INT4
++      2'b00:   mask = 8'hC0;   // INT2
++      default: mask = 8'hFF;
+     endcase
+   end
+-
+-  // Apply the AND-gate mask before the registers to stop flip-flops from toggling
+   wire [ACT_W-1:0] a_gated = a & mask;
+   wire [ACT_W-1:0] b_gated = b & mask;
+ 
+-  // 1D Pipeline registers
+-  reg [ACT_W-1:0] a_pipe0, a_pipe1;
+-  reg [ACT_W-1:0] b_pipe0, b_pipe1;
+-  reg             dd_pipe0, dd_pipe1;
++  reg [ACT_W-1:0] a_pipe  [0:OPS-1];
++  reg [ACT_W-1:0] b_pipe  [0:OPS-1];
++  reg             dd_pipe [0:OPS-1];
+ 
+   always @(posedge clk or posedge rst) begin
+     if (rst) begin
+-      a_pipe0  <= '0; a_pipe1  <= '0;
+-      b_pipe0  <= '0; b_pipe1  <= '0;
+-      dd_pipe0 <= 1'b0; dd_pipe1 <= 1'b0;
++      for (int unsigned i = 0; i < OPS; i++) begin
++        a_pipe[i]  <= '0;
++        b_pipe[i]  <= '0;
++        dd_pipe[i] <= 1'b0;
++      end
+     end else if (ce) begin
+-      a_pipe0  <= a_gated;
+-      b_pipe0  <= b_gated;
+-      dd_pipe0 <= dd_in;
+-      a_pipe1  <= a_pipe0;
+-      b_pipe1  <= b_pipe0;
+-      dd_pipe1 <= dd_pipe0;
++      a_pipe[0]  <= a_gated;
++      b_pipe[0]  <= b_gated;
++      dd_pipe[0] <= dd_in;
++      for (int unsigned i = 1; i < OPS; i++) begin
++        a_pipe[i]  <= a_pipe[i-1];
++        b_pipe[i]  <= b_pipe[i-1];
++        dd_pipe[i] <= dd_pipe[i-1];
++      end
+     end
+   end
+ 
+-  // The fixed 8x8 Multiplier 
++  // ── the multiply, sign-extended into the accumulator ──────
+   wire signed [PROD_W-1:0] prod;
+   wire signed [ACC_W-1:0]  prod_ext;
+ 
+-  assign prod     = $signed(a_pipe1) * $signed(b_pipe1);
++  assign prod     = $signed(a_pipe[OPS-1]) * $signed(b_pipe[OPS-1]);
+   assign prod_ext = {{(ACC_W-PROD_W){prod[PROD_W-1]}}, prod};
+ 
+-  // 32-bit Ping-Pong Accumulator
++  // ── ping-pong accumulators ────────────────────────────────
++  // phase_acc is the bank THIS cycle's product belongs to: the flag
++  // reaching the accumulate stage is exactly the tile boundary.
+   reg                    phase_r;
+-  reg signed [ACC_W-1:0] acc0;
+-  reg signed [ACC_W-1:0] acc1;
++  reg signed [ACC_W-1:0] acc [0:1];
+ 
+-  wire flip      = dd_pipe1;
++  wire flip      = dd_pipe[OPS-1];
+   wire phase_acc = phase_r ^ flip;
+ 
+   always @(posedge clk or posedge rst) begin
+     if (rst) begin
+-      acc0    <= '0; acc1    <= '0;
++      acc[0]  <= '0;
++      acc[1]  <= '0;
+       phase_r <= 1'b0;
+     end else if (ce) begin
+       phase_r <= phase_acc;
+-      if (phase_acc == 1'b0) begin
+-        if (flip) acc0 <= prod_ext;
+-        else      acc0 <= acc0 + prod_ext;
+-      end else begin
+-        if (flip) acc1 <= prod_ext;
+-        else      acc1 <= acc1 + prod_ext;
+-      end
++      // On the boundary the bank starts a NEW tile, so write rather
++      // than accumulate. Off the boundary, accumulate as usual.
++      if (flip) acc[phase_acc] <= prod_ext;
++      else      acc[phase_acc] <= acc[phase_acc] + prod_ext;
+     end
+   end
+ 
+-  assign result = rd_phase ? acc1 : acc0;
++  // The drain reads the bank the engine names. Tiles complete in
++  // order, so that is the parity of the tile being drained -- a
++  // GLOBAL choice, even though each PE flips at its own staggered
++  // instant, because a tile's parity is the same at every PE.
++  assign result = acc[rd_phase];
+ 
+-endmodule
+\ No newline at end of file
++endmodule
+diff --git a/rtl/accel/array/array.sv b/rtl/accel/array/array.sv
+index 6a6947d..7768bd3 100644
+--- a/rtl/accel/array/array.sv
++++ b/rtl/accel/array/array.sv
+@@ -1,61 +1,106 @@
++// ------------------------------------------------------------
++// array.sv — the ROWS x COLS output-stationary systolic mesh.
++//
++// Operands enter on the west edge (a_in, one per ROW: the weights)
++// and the north edge (b_in, one per COLUMN: the activations) and
++// march east and south one PE per cycle. Each PE accumulates the
++// products it sees, so PE[r][c] holds the dot product of filter r
++// with patch c -- output-stationary: nothing partial is ever spilled.
++//
++// A per-PE c_out latch captures the finished accumulator when that
++// PE's own new-data flag arrives, which is what lets the engine read
++// the whole tile in parallel one cycle later.
++//
++// ------------------------------------------------------------
++// PARAMETERISED IN PLACE, DELIBERATELY
++// ------------------------------------------------------------
++// This file used to be literal 4x4: [0:3] on every port, four
++// hardcoded `for (r = 0; r < 4; ...)` generate bounds, and [7:0] /
++// [31:0] instead of the package's ACT_W / ACC_W. It was rewritten in
++// place rather than left alongside a second parameterised mesh,
++// because a second mesh would mean the 9/9 golden regression exercises
++// code that no larger configuration ever runs. In place, that
++// regression is a regression on the mesh EVERY configuration uses.
++//
++// What makes that safe is tb/engine/mesh_equiv_tb.sv: it drives this
++// mesh and a frozen copy of the old one (tb/engine/sysarray_ref.sv)
++// from identical random stimulus -- including mid-stream resets and
++// stall cycles -- and compares every accumulator and both flag grids
++// on every cycle.
++//
++// `int`, not `int unsigned`, on the parameters: a genvar is a SIGNED
++// integer, so an unsigned bound turns `r < ROWS` into an unsigned
++// comparison (VER-318). This is the same reason the DIM loop bounds
++// elsewhere in the design are written int'(DIM).
++// ------------------------------------------------------------
+ module sysarray #(
+-    parameter int ROWS       = 8,
+-    parameter int COLS       = 8,
+-    parameter int ACT_W      = 8,   // PERMANENTLY LOCKED TO 8
++    parameter int ROWS       = 4,
++    parameter int COLS       = 4,
++    parameter int ACT_W      = 8,
+     parameter int ACC_W      = 32,
+     parameter int MAC_STAGES = 3
+ ) (
+     input  wire              clk,
+-    input  wire              rst,
+-    input  wire              ce,
+-    input  wire [1:0]        mode,      // ADDED: Global mode signal
+-    
++    input  wire              rst,        // also carries the engine's arr_clr
++    input  wire              ce,         // clock-enable: freezes the mesh
++    input  wire [1:0]        mode,       // precision: 11=INT8 10=INT6 01=INT4 00=INT2
+     input  wire [ACT_W-1:0]  a_in       [0:ROWS-1],
+     input  wire [ACT_W-1:0]  b_in       [0:COLS-1],
+     input  wire              a_new_data [0:ROWS-1],
+     input  wire              b_new_data [0:COLS-1],
++    // Which accumulator bank the drain is reading. Global, because a
++    // tile's parity is the same at every PE even though each PE flips
++    // at its own staggered instant.
+     input  wire              rd_phase,
+-    
+     output wire [ACC_W-1:0]  c_out      [0:ROWS-1][0:COLS-1],
+     output wire              a_nd_wire  [0:ROWS-1][0:COLS-1],
+     output wire              b_nd_wire  [0:ROWS-1][0:COLS-1]
+ );
+ 
+-  wire [ACT_W-1:0] a_wire  [0:ROWS-1][0:COLS];
+-  wire [ACT_W-1:0] b_wire  [0:ROWS][0:COLS-1];
+-  wire             dd_wire [0:ROWS][0:COLS-1];
++  wire [ACT_W-1:0] a_wire [0:ROWS-1][0:COLS-1];
++  wire [ACT_W-1:0] b_wire [0:ROWS-1][0:COLS-1];
++  wire [ACC_W-1:0] c_wire [0:ROWS-1][0:COLS-1];
+ 
+   genvar r, c;
+   generate
+     for (r = 0; r < ROWS; r = r + 1) begin : row
+-      assign a_wire[r][0] = a_in[r];
+-      
+       for (c = 0; c < COLS; c = c + 1) begin : col
+-        if (r == 0) begin
+-          assign b_wire[0][c] = b_in[c];
+-          assign dd_wire[0][c] = a_new_data[0] & b_new_data[c];
+-        end
+-
+         pe #(.ACT_W(ACT_W), .ACC_W(ACC_W), .MAC_STAGES(MAC_STAGES)) pe_inst (
+             .clk            (clk),
+             .rst            (rst),
+             .ce             (ce),
+-            .mode           (mode),    // ADDED: Pass mode to every PE
+-            .a_in           (a_wire[r][c]),
+-            .b_in           (b_wire[r][c]),
+-            .dd_in          (dd_wire[r][c]),
++            .mode           (mode),
++            .a_in           (c == 0 ? a_in[r]        : a_wire[r][c-1]),
++            .b_in           (r == 0 ? b_in[c]        : b_wire[r-1][c]),
++            .a_new_data_in  (c == 0 ? a_new_data[r]  : a_nd_wire[r][c-1]),
++            .b_new_data_in  (r == 0 ? b_new_data[c]  : b_nd_wire[r-1][c]),
+             .rd_phase       (rd_phase),
+-            
+-            .a_out          (a_wire[r][c+1]),
+-            .b_out          (b_wire[r+1][c]),
+-            .dd_out         (dd_wire[r+1][c]),
+-            .c_out          (c_out[r][c])
++            .a_out          (a_wire[r][c]),
++            .b_out          (b_wire[r][c]),
++            .a_new_data_out (a_nd_wire[r][c]),
++            .b_new_data_out (b_nd_wire[r][c]),
++            .c              (c_wire[r][c])
+         );
++      end
++    end
++  endgenerate
+ 
+-        assign a_nd_wire[r][c] = dd_wire[r][c];
+-        assign b_nd_wire[r][c] = dd_wire[r][c];
++  // ── the c_out latch is GONE ───────────────────────────────
++  // There used to be a per-PE register here capturing the accumulator
++  // when that PE's own new-data flag arrived, so the engine could read
++  // a stable grid one cycle later and then wipe the array. With
++  // ping-pong accumulators the INACTIVE BANK *is* that hold: it keeps
++  // the finished tile for a full tile period while the other bank
++  // takes the next one. So the latch, the global arr_clr broadcast and
++  // the engine's central `shadow` register all disappear together --
++  // three copies of every accumulator become two.
++  genvar rr, cc;
++  generate
++    for (rr = 0; rr < ROWS; rr = rr + 1) begin : cbuf_row
++      for (cc = 0; cc < COLS; cc = cc + 1) begin : cbuf_col
++        assign c_out[rr][cc] = c_wire[rr][cc];
+       end
+     end
+   endgenerate
+ 
+-endmodule
+\ No newline at end of file
++endmodule
+diff --git a/rtl/accel/array/pe.sv b/rtl/accel/array/pe.sv
+index 05b8379..2cc004a 100644
+--- a/rtl/accel/array/pe.sv
++++ b/rtl/accel/array/pe.sv
+@@ -1,51 +1,52 @@
++// ------------------------------------------------------------
++// pe.sv — Processing Element.
++//
++// One MAC plus the forwarding registers that pass operands and the
++// new-data flags on to the next PE. The forwarding registers are what
++// make the mesh systolic: an operand entering column 0 reaches column
++// c after c hops, which combined with the belts' +i stagger is what
++// makes A[r][k] and B[c][k] meet at PE[r][c] when pushed on the same
++// cycle. See the alignment derivation in im2col_pkg.
++//
++// Widths are parameters rather than the literal [7:0]/[31:0] this
++// file used to carry. It no longer imports nova_pkg -- it never used
++// anything from it, and staying package-free keeps it usable in any
++// compile order (tb/engine/Makefile lists the array before the
++// packages).
++// ------------------------------------------------------------
+ module pe #(
+-    parameter int ACT_W      = 8,   // PERMANENTLY LOCKED TO 8
++    parameter int ACT_W      = 8,
+     parameter int ACC_W      = 32,
+     parameter int MAC_STAGES = 3
+ ) (
+     input  wire                clk,
+     input  wire                rst,
+-    input  wire                ce,
+-    input  wire [1:0]          mode,    // ADDED: Mode routing
++    input  wire                ce,     // freezes PE + MAC on a stall bubble
++    input  wire [1:0]          mode,
+     input  wire [ACT_W-1:0]    a_in,
+     input  wire [ACT_W-1:0]    b_in,
+-    input  wire                dd_in,
+-    input  wire                rd_phase,
+-    
+-    output wire [ACT_W-1:0]    a_out,
+-    output wire [ACT_W-1:0]    b_out,
+-    output wire                dd_out,
+-    output wire [ACC_W-1:0]    c_out
++    input  wire                a_new_data_in,
++    input  wire                b_new_data_in,
++    input  wire                rd_phase,      // which accumulator bank to read out
++    output wire [ACC_W-1:0]    c,
++    output reg  [ACT_W-1:0]    a_out,
++    output reg  [ACT_W-1:0]    b_out,
++    output reg                 a_new_data_out,
++    output reg                 b_new_data_out
+ );
+ 
+-  // Systolic forwarding registers
+-  reg [ACT_W-1:0] a_reg;
+-  reg [ACT_W-1:0] b_reg;
+-  reg             dd_reg;
++  // The data-done flag is what flips the MAC's accumulator bank. It is
++  // taken from the PE's INPUT (not its registered output) so it lines
++  // up with the operands arriving on the same cycle, and ORed across
++  // both belts exactly as the old c_out latch condition was -- the two
++  // arrive together by the belts' construction, so either would do.
++  wire dd_in = a_new_data_in | b_new_data_in;
+ 
+-  always @(posedge clk or posedge rst) begin
+-    if (rst) begin
+-      a_reg  <= '0;
+-      b_reg  <= '0;
+-      dd_reg <= 1'b0;
+-    end else if (ce) begin
+-      a_reg  <= a_in;
+-      b_reg  <= b_in;
+-      dd_reg <= dd_in;
+-    end
+-  end
+-
+-  assign a_out  = a_reg;
+-  assign b_out  = b_reg;
+-  assign dd_out = dd_reg;
+-
+-  wire [ACC_W-1:0] c;
+-  
+   mac #(.ACT_W(ACT_W), .ACC_W(ACC_W), .MAC_STAGES(MAC_STAGES)) mac_inst (
+       .clk      (clk),
+       .rst      (rst),
+       .ce       (ce),
+-      .mode     (mode),    // ADDED: Pass mode to MAC
++      .mode     (mode),
+       .a        (a_in),
+       .b        (b_in),
+       .dd_in    (dd_in),
+@@ -53,6 +54,18 @@ module pe #(
+       .result   (c)
+   );
+ 
+-  assign c_out = c;
++  always @(posedge clk or posedge rst) begin
++    if (rst) begin
++      a_out          <= '0;
++      b_out          <= '0;
++      a_new_data_out <= 1'b0;
++      b_new_data_out <= 1'b0;
++    end else if (ce) begin
++      a_out          <= a_in;
++      b_out          <= b_in;
++      a_new_data_out <= a_new_data_in;
++      b_new_data_out <= b_new_data_in;
++    end
++  end
+ 
+-endmodule
+\ No newline at end of file
++endmodule
+diff --git a/rtl/accel/ctrl/nova_conv_ctrl.sv b/rtl/accel/ctrl/nova_conv_ctrl.sv
+index da520ce..76d66f1 100644
+--- a/rtl/accel/ctrl/nova_conv_ctrl.sv
++++ b/rtl/accel/ctrl/nova_conv_ctrl.sv
+@@ -119,6 +119,7 @@ module nova_conv_ctrl import nova_pkg::*; import im2col_pkg::*;
+     output logic                 arr_clr,
+     // Which accumulator bank the drain is reading (ping-pong).
+     output logic                 rd_phase,
++    output logic [1:0]           arr_mode,   // sysarray.mode: 11=INT8 10=INT6 01=INT4 00=INT2
+     output logic [ACT_W-1:0]     a_byte [0:ROWS-1],  // weights, per row
+     output logic [ACT_W-1:0]     b_byte [0:COLS-1],  // acts, per column
+     input  logic [ACC_W-1:0]     arr_c_flat [0:TILE_ELEMS-1],
+@@ -142,6 +143,7 @@ module nova_conv_ctrl import nova_pkg::*; import im2col_pkg::*;
+   logic [7:0]  d_filt;
+   logic [3:0]  d_kdim, d_pad;
+   logic        d_stride_log, d_relu;
++  logic [1:0]  d_arr_prec;     // precision code, sticky like the shape
+   logic [7:0]  d_in_zp, d_out_zp;
+   logic [19:0] d_ifm_base, d_ofm_base;
+ 
+@@ -255,6 +257,7 @@ module nova_conv_ctrl import nova_pkg::*; import im2col_pkg::*;
+     cfg.in_zp       = d_in_zp;
+     cfg.out_zp      = d_out_zp;
+     cfg.relu        = d_relu;
++    cfg.arr_prec    = d_arr_prec;
+     cfg.ifm_base    = d_ifm_base;
+     cfg.ofm_base    = d_ofm_base;
+     cfg.res_base      = d_res_base;
+@@ -493,6 +496,12 @@ module nova_conv_ctrl import nova_pkg::*; import im2col_pkg::*;
+   // parity on the same pulse.
+   assign arr_clr = eng_start;
+ 
++  // Precision code -> the array's mode encoding (paper/mac.sv: 11 = INT8).
++  // d_arr_prec only changes in C_IDLE (every nv.* is decoded there), and
++  // the array is cleared at eng_start, so one launch always runs at one
++  // mode: no operand of launch N can meet launch N+1's mask.
++  assign arr_mode = ~d_arr_prec;
++
+   // ==========================================================
+   // 4. COMMAND / DMA SEQUENCER
+   // ==========================================================
+@@ -501,6 +510,7 @@ module nova_conv_ctrl import nova_pkg::*; import im2col_pkg::*;
+       cstate     <= C_IDLE;
+       d_img_h <= '0; d_img_w <= '0; d_chan <= '0; d_filt <= '0;
+       d_kdim  <= 4'd1; d_pad <= '0; d_stride_log <= 1'b0; d_relu <= 1'b0;
++      d_arr_prec <= 2'd0;
+       d_in_zp <= '0; d_out_zp <= '0;
+       d_ifm_base <= '0; d_ofm_base <= '0;
+       d_res_base <= '0; d_res_zp <= '0; d_res_en <= 1'b0;
+@@ -556,6 +566,7 @@ module nova_conv_ctrl import nova_pkg::*; import im2col_pkg::*;
+               d_stride_log <= cmd_rs2[12];
+               d_pad        <= cmd_rs2[16:13];
+               d_relu       <= cmd_rs2[17];
++              d_arr_prec   <= cmd_rs2[19:18];
+               // A band belongs to ONE layer. Clearing it here is what
+               // makes every program written before NV_CFG_BAND existed
+               // decode to a bit-identical descriptor, and what stops a
+@@ -590,6 +601,7 @@ module nova_conv_ctrl import nova_pkg::*; import im2col_pkg::*;
+               d_stride_log <= 1'b0;
+               d_pad        <= 4'd0;
+               d_relu       <= cmd_rs2[8];
++              d_arr_prec   <= cmd_rs2[11:10];
+               // The residual descriptor is sticky like everything
+               // else, and a GEMM issued after a fused-residual conv
+               // would silently inherit that layer's shortcut. Clear
+diff --git a/rtl/accel/engine/im2col_engine.sv b/rtl/accel/engine/im2col_engine.sv
+index ecfe9d5..7ef1e73 100644
+--- a/rtl/accel/engine/im2col_engine.sv
++++ b/rtl/accel/engine/im2col_engine.sv
+@@ -484,7 +484,7 @@ module im2col_engine import im2col_pkg::*, nova_mbist_pkg::*; #(
+         .ACC_W      (int'(ACC_W)),
+         .MAC_STAGES (int'(MAC_STAGES))
+       ) u_arr (
+-        .clk(clk), .rst(rst), .ce(arr_ce),
++        .clk(clk), .rst(rst), .ce(arr_ce), .mode(~cfg.arr_prec),
+         .a_in(a_belt_out), .b_in(b_belt_out),
+         .a_new_data(a_dd_belt), .b_new_data(b_dd_belt),
+         .rd_phase(rd_phase),
+diff --git a/rtl/accel/nova_accel.sv b/rtl/accel/nova_accel.sv
+index a4d9c8c..eb73aa3 100644
+--- a/rtl/accel/nova_accel.sv
++++ b/rtl/accel/nova_accel.sv
+@@ -214,6 +214,7 @@ module nova_accel import nova_pkg::*; import im2col_pkg::*;
+     // ── control <-> datapath ────────────────────────────────────
+     logic             blt_active, blt_load, dd_push, arr_clr;
+     logic             rd_phase;
++    logic [1:0]       arr_mode;
+ 
+     // ── datapath clock enable ───────────────────────────────────
+     // The belts and the mesh are ~1500 flops that used to clock on
+@@ -254,7 +255,7 @@ module nova_accel import nova_pkg::*; import im2col_pkg::*;
+         .mem_we(mem_we), .mem_waddr(mem_waddr), .mem_wdata(mem_wdata),
+         .mem_wbe(mem_wbe),
+         .blt_active(blt_active), .blt_load(blt_load),
+-        .dd_push(dd_push), .arr_clr(arr_clr), .rd_phase(rd_phase),
++        .dd_push(dd_push), .arr_clr(arr_clr), .rd_phase(rd_phase), .arr_mode(arr_mode),
+         .a_byte(a_byte), .b_byte(b_byte),
+         .arr_c_flat(c_flat), .collect_done(collect_done),
+         .mb(mb), .mb_fail_lb(mb_fail_lb),
+@@ -318,6 +319,7 @@ module nova_accel import nova_pkg::*; import im2col_pkg::*;
+         .clk        (clk),
+         .rst        (rst | arr_clr),
+         .ce         (arr_ce),
++        .mode       (arr_mode),
+         .a_in       (a_belt_out),
+         .b_in       (b_belt_out),
+         .a_new_data (a_dd_belt),
+diff --git a/rtl/pkg/im2col_pkg.sv b/rtl/pkg/im2col_pkg.sv
+index daa08f5..3bd68ce 100644
+--- a/rtl/pkg/im2col_pkg.sv
++++ b/rtl/pkg/im2col_pkg.sv
+@@ -647,6 +647,9 @@ package im2col_pkg;
+     // uint8 first, then rescaled -- two roundings. Only mode 1 reads
+     // the parameter slot at index `filt+1`. See nova_requant.sv.
+     logic        res_two_stage;
++    // Mixed precision: array operand precision code, 0=INT8 1=INT6 2=INT4
++    // 3=INT2 (= (8-k)/2, compiler target.PREC_CODE). 0 is the safe default.
++    logic [1:0]  arr_prec;
+ 
+     // ── row band (software row-band fusion) ─────────────────
+     // A launch normally computes output rows 0 .. out_h-1. These two
+diff --git a/tb/matmul_isa_test.py b/tb/matmul_isa_test.py
+index 7ab0821..de0ddc1 100644
+--- a/tb/matmul_isa_test.py
++++ b/tb/matmul_isa_test.py
+@@ -133,8 +133,24 @@ def pack_mm_a(k, n):
+     return (n & 0x7FF) | ((k & 0x7FF) << 11)
+ 
+ 
+-def pack_mm_b(m, relu, res_keep):
+-    return (m & 0xFF) | ((relu & 1) << 8) | ((res_keep & 1) << 9)
++def pack_mm_b(m, relu, res_keep, prec=0):
++    return (m & 0xFF) | ((relu & 1) << 8) | ((res_keep & 1) << 9) | ((prec & 3) << 10)
++
++
++# ── mixed precision (hardware_compiler_co_design_readme.md) ──
++# prec code = (8-k)/2: 0=INT8 1=INT6 2=INT4 3=INT2 (compiler target.PREC_CODE),
++# carried in nv.matmul rs2[11:10] and nv.cfg.shape rs2[19:18].
++PREC_K    = {0: 8, 1: 6, 2: 4, 3: 2}
++PREC_MASK = {0: 0xFF, 1: 0xFC, 2: 0xF0, 3: 0xC0}
++
++
++def mp_rand(rng, prec, junk):
++    """A k-bit signed value MSB-aligned into a byte; junk fills the LSBs."""
++    k = PREC_K[prec]
++    v = rng.randint(-(1 << (k - 1)), (1 << (k - 1)) - 1) << (8 - k)
++    if junk:
++        v |= rng.randint(0, (1 << (8 - k)) - 1)
++    return s8(u8(v))
+ 
+ 
+ def pack_shape_a(img_h, img_w, chan):
+@@ -200,7 +216,8 @@ def fit_shift(acc_max):
+ 
+ def gemm(img, prog, expect, m, k, n, *, relu=0, out_zp=ZP_SIGNED, b_zp=128,
+          qparams=None, res=None, seed=1, a_base=None, b_base=None,
+-         c_base=None, via_conv=False, a_mat=None, b_bytes=None):
++         c_base=None, via_conv=False, a_mat=None, b_bytes=None,
++         prec=0, junk=False):
+     """Emit one GEMM and return (a_base, b_base, c_base, A, B).
+ 
+     via_conv=True encodes the identical descriptor through
+@@ -213,7 +230,7 @@ def gemm(img, prog, expect, m, k, n, *, relu=0, out_zp=ZP_SIGNED, b_zp=128,
+     # of 8-byte words -- the aligned-row blob nv.ld.w takes (it re-banks
+     # it in hardware, a whole word at a time). Pad bytes are never read.
+     if a_mat is None:
+-        a_mat = [[rng.randint(-128, 127) for _ in range(k)] for _ in range(m)]
++        a_mat = [[mp_rand(rng, prec, junk) for _ in range(k)] for _ in range(m)]
+     a = a_mat
+     a_blob = bytearray(m * ld(k))
+     for f in range(m):
+@@ -222,7 +239,7 @@ def gemm(img, prog, expect, m, k, n, *, relu=0, out_zp=ZP_SIGNED, b_zp=128,
+ 
+     # B: K x N int8, rows padded to whole 8-byte words
+     if b_bytes is None:
+-        b = [[rng.randint(-128, 127) for _ in range(n)] for _ in range(k)]
++        b = [[mp_rand(rng, prec, junk) for _ in range(n)] for _ in range(k)]
+         b_blob = bytearray(k * ld(n))
+         for r in range(k):
+             for c in range(n):
+@@ -230,8 +247,17 @@ def gemm(img, prog, expect, m, k, n, *, relu=0, out_zp=ZP_SIGNED, b_zp=128,
+     else:
+         b, b_blob = b_bytes
+ 
+-    acc = [[sum(a[f][t] * b[t][j] for t in range(k)) for j in range(n)]
+-           for f in range(m)]
++    msk = PREC_MASK[prec]
++    acc = [[sum(s8(u8(a[f][t]) & msk) * s8(u8(b[t][j]) & msk) for t in range(k))
++            for j in range(n)] for f in range(m)]
++    if prec and not junk:
++        # MSB alignment: the raw accumulator is exactly 2^(2s) x the k-bit dot
++        sh2 = 2 * (8 - PREC_K[prec])
++        sa = 8 - PREC_K[prec]
++        for f in range(m):
++            for j in range(n):
++                true = sum((a[f][t] >> sa) * (b[t][j] >> sa) for t in range(k))
++                assert acc[f][j] == true << sh2
+ 
+     if qparams is None:
+         sh = fit_shift(max((abs(v) for row in acc for v in row), default=1))
+@@ -255,13 +281,13 @@ def gemm(img, prog, expect, m, k, n, *, relu=0, out_zp=ZP_SIGNED, b_zp=128,
+         # of width N, K channels, M filters, 1x1 kernel, stride 1, no
+         # padding. This is what nv.matmul writes.
+         prog.cmd2("nv.cfg.shape", pack_shape_a(1, n, k),
+-                  pack_shape_b(m, 1, 1, 0, relu))
++                  pack_shape_b(m, 1, 1, 0, relu) | ((prec & 3) << 18))
+         prog.cmd1("nv.cfg.res", pack_res(res["base"] if res else 0,
+                                          res["zp"] if res else 0,
+                                          1 if res else 0))
+     else:
+         prog.cmd2("nv.matmul", pack_mm_a(k, n),
+-                  pack_mm_b(m, relu, 1 if res else 0))
++                  pack_mm_b(m, relu, 1 if res else 0, prec))
+         if res:
+             prog.cmd1("nv.cfg.res", pack_res(res["base"], res["zp"], 1))
+     prog.cmd2("nv.cfg.addr", pack_addr(b_at, b_zp), pack_addr(c_at, out_zp))
+@@ -602,7 +628,33 @@ def case_ldw_overlap(img, prog, expect):
+     prog.lines[at:at] = inject
+ 
+ 
++def _mp(prec, junk=False, via_conv=False, seed=0):
++    def case(img, prog, expect):
++        gemm(img, prog, expect, m=mround(16), k=72, n=24,
++             seed=100 + 10 * prec + seed + (5 if junk else 0),
++             prec=prec, junk=junk, via_conv=via_conv)
++    return case
++
++
++def case_mp_switch(img, prog, expect):
++    """Back-to-back launches that change precision, junk LSBs everywhere:
++    each launch must run entirely at its own mode (latched per launch)."""
++    for i, pr in enumerate([0, 3, 2, 1, 3, 0]):
++        gemm(img, prog, expect, m=mround(8), k=40, n=16, seed=300 + i,
++             prec=pr, junk=True, via_conv=(i % 2 == 1))
++
++
+ CASES = {
++    "mp_mm_int8":       _mp(0),
++    "mp_mm_int6":       _mp(1),
++    "mp_mm_int4":       _mp(2),
++    "mp_mm_int2":       _mp(3),
++    "mp_mm_int6_junk":  _mp(1, junk=True),
++    "mp_mm_int4_junk":  _mp(2, junk=True),
++    "mp_mm_int2_junk":  _mp(3, junk=True),
++    "mp_shape_int4_junk": _mp(2, junk=True, via_conv=True),
++    "mp_shape_int2_junk": _mp(3, junk=True, via_conv=True),
++    "mp_switch":        case_mp_switch,
+     "gemm_small":       case_gemm_small,
+     "gemm_wide_k":      case_gemm_wide_k,
+     "gemm_k300":        case_gemm_k300,

@@ -20,7 +20,30 @@ The workload studied is [`bharatgenai/Param-1-7B`](https://huggingface.co/bharat
 | [`hardware_for_int8/`](hardware_for_int8/) | INT8 accelerator with a **"fat" MAC lane**. `int8_core_extractor.v` converts each weight to sign-magnitude and tags it INT2/4/6/8 using NOR-based leading-zero checks. The fat lane enables only the matching sub-multiplier. Includes a baseline 8×8 MAC accelerator for comparison, testbenches and VCD power traces. |
 | [`int8_operand_isolation/`](int8_operand_isolation/) | The same INT8 design, extended with operand isolation (data gating) on the inactive sub-multipliers. |
 | [`final_area_power_metrics/`](final_area_power_metrics/) | Summary plots of area and power for the baseline, mixed-precision and operand-isolation designs. |
-| [`nova_testing/`](nova_testing/) | A SystemVerilog systolic-array MAC/PE with a 2-bit `mode` input (8/6/4/2-bit) that applies an operand-isolation mask. Benchmarked at 2×2 to 8×8 array sizes against a baseline. |
+| [`nova_testing/`](nova_testing/) | October version of the unified 8×8 systolic array. The MAC/PE takes a 2-bit `mode` input (INT8/6/4/2) that applies an operand-isolation mask. VCDs are named by precision (`sysarray_unified_8x8.vcd` = INT8 mode, …). Report: [`nova_testing.pdf`](nova_testing.pdf). **Superseded by `mixed_precision/`**: its tile-done flag network fails on back-to-back tiles. |
+| [`mixed_precision/nova_testing_v2/`](mixed_precision/nova_testing_v2/) | Corrected (v2) array used in NOVA4. The MAC is unchanged; the PE and array now forward a row flag east and a column flag south and OR them. Includes self-checking testbenches, `scripts/run_all.sh` (all checks + power VCDs), the Genus script `scripts/run_v2_array.tcl`, the NOVA4 integration patch, and `review.md`. Reports: [`main.tex`](main.tex) (v2 of the October report with the re-synthesis results; compile in Overleaf) and `NOVA4_mixed_precision_verification.pdf` (proofs and SoC integration). |
+
+---
+
+## Key results: unified operand-isolated 8×8 array (v2)
+
+One fixed 8-bit array runs INT8/6/4/2 by MSB-aligning k-bit operands and masking the unused LSBs before the MAC pipeline. Synthesised with Cadence Genus 25.10 in TSMC 65 nm LP (`tcbn65lptc`) at 100 MHz, with power from 10,000-cycle real weight/activation traces. Full write-up in [`main.tex`](main.tex), the LaTeX source of the v2 report.
+
+| Mode | Dynamic power | Savings vs. INT8 | October v1 savings | Hardwired array (ideal) |
+|---|---|---|---|---|
+| INT8 (`mode=11`) | 26.39 mW | — | — | 26.58 mW |
+| INT6 (`mode=10`) | 20.70 mW | **−21.6%** | −21.3% | 18.61 mW |
+| INT4 (`mode=01`) | 15.44 mW | **−41.5%** | −41.2% | 12.28 mW |
+| INT2 (`mode=00`) | 10.75 mW | **−59.3%** | −59.0% | 8.02 mW |
+
+| | Hardwired 8-bit | Unified v1 (Oct.) | **Unified v2 (Dec.)** |
+|---|---|---|---|
+| Cells | 35,264 | 36,095 | **36,224** |
+| Area (µm²) | 156,072.96 | 156,927.24 | **157,800.96** (+1.1% vs. hardwired, +0.56% vs. v1) |
+| Timing slack @ 10 ns | 6,589 ps | 6,589 ps | **6,589 ps** (no degradation) |
+| Correct on back-to-back tiles | — | No (columns 1–7) | **Yes** |
+
+Functional verification of v2 (Icarus Verilog): 107,957 exhaustive MAC checks across all modes, 64/64 exact outputs per mode on a single tile, and 8/8 runs of 300 back-to-back random tiles with stalls (19,200 checks each). All pass.
 
 ---
 
@@ -89,4 +112,18 @@ cd power_metrics/verilog_files
 yosys -s synth_metrics.ys
 ```
 
-For the systolic-array experiments in `nova_testing/`, compile with `iverilog -g2012`. The testbench writes the output VCD to a fixed name, so update the name in the testbench for each array size.
+For the corrected systolic array (v2):
+
+```bash
+cd mixed_precision/nova_testing_v2
+cp ../../nova_testing/real_*_int?.hex .     # power stimulus
+./scripts/run_all.sh                        # all checks, then sysarray_v2_{8x8,6x6,4x4,2x2}.vcd
+```
+
+Then, on the Genus host, run `genus -f run_v2_array.tcl` next to `mac.sv`, `pe.sv`, `array.sv` and the VCDs. Two things to know:
+
+- `array.sv` defaults to 4×4. Set `ROWS` and `COLS` to 8 before synthesis.
+- Don't use `elaborate -parameters`. It renames the design, and with the `execute_jobs` workaround in the TCL, `syn_map` segfaults.
+
+
+Raw `.vcd` files are git-ignored because they exceed GitHub's 100 MB limit. Each one is committed compressed as `.vcd.gz`; restore it with `gunzip -k <file>.vcd.gz`.
