@@ -90,7 +90,7 @@ Figure \ref{fig:sysarray_arch} illustrates the top-level $8 \times 8$ systolic a
 
     % Bottom Drain Collector Box
     \draw[fill=panelbg, draw=panelborder, rounded corners=6pt, thick] (0.2, -1.9) rectangle (12.6, -0.6);
-    \node[font=\sffamily\bfseries\normalsize, text=black!85] at (6.4, -1.05) {tile readout \& host right-shifter ($\gg S_{\text{mode}}$)};
+    \node[font=\sffamily\bfseries\normalsize, text=black!85] at (6.4, -1.05) {tile readout $\rightarrow$ requantiser (output scale $2^{-2s}$ folded into its shift)};
     \node[font=\sffamily\footnotesize, text=black!65] at (6.4, -1.55) {\texttt{c\_out[r][c]} = inactive accumulator bank (\texttt{rd\_phase}) $\cdot$ finished tile held for a full tile period};
 
     % Global CSR Mode Broadcast Bus
@@ -182,117 +182,118 @@ To achieve multi-precision energy scaling without breaking the systolic flow or 
 
 \begin{figure}[H]
 \centering
-\resizebox{0.98\textwidth}{!}{%
+\resizebox{\textwidth}{!}{%
 \begin{tikzpicture}[font=\sffamily, >=Stealth,
-    reg/.style={fill=macpink, draw=macpinkborder, thick, rounded corners=3pt, font=\ttfamily\footnotesize, align=center},
-    flag/.style={fill=gateamber, draw=drainorange, thick, rounded corners=3pt, font=\ttfamily\footnotesize, align=center},
-    gate/.style={fill=gateamber, draw=gateamberborder, thick, rounded corners=3pt, font=\sffamily\bfseries\scriptsize, align=center},
-    comb/.style={fill=maccomb, draw=maccombborder, thick, rounded corners=4pt, align=center},
-    lbl/.style={font=\ttfamily\footnotesize}]
+    reg/.style={fill=macpink, draw=macpinkborder, thick, rounded corners=3pt, font=\ttfamily\small, align=center, inner sep=2pt},
+    flg/.style={fill=gateamber, draw=drainorange, thick, rounded corners=3pt, font=\ttfamily\small, align=center, inner sep=2pt},
+    gate/.style={fill=gateamber, draw=gateamberborder, thick, rounded corners=3pt, font=\sffamily\bfseries\small, align=center, inner sep=2pt},
+    comb/.style={fill=maccomb, draw=maccombborder, thick, rounded corners=4pt, align=center, inner sep=2pt},
+    lbl/.style={font=\ttfamily\small},
+    dir/.style={font=\sffamily\footnotesize}]
 
-    % ---------------- PE boundary ----------------
-    \draw[fill=panelbg, draw=peborder, line width=1.5pt, rounded corners=8pt] (0,0) rectangle (17.0, 9.5);
-    \node[anchor=north west, font=\sffamily\bfseries\normalsize, text=pewave] at (0.3, 9.35) {Processing Element (\texttt{pe.sv}) --- 568 Cells / $2,486.52\,\mu\text{m}^2$};
+    % ================= PE boundary =================
+    \draw[fill=panelbg, draw=peborder, line width=1.5pt, rounded corners=8pt] (0,0) rectangle (25.0, 8.9);
+    \node[anchor=north west, font=\sffamily\bfseries\large, text=pewave] at (0.3, 8.78) {Processing Element (\texttt{pe.sv}) --- 568 Cells / $2,486.52\,\mu\text{m}^2$};
 
-    % ---------------- Forwarding registers ----------------
-    \draw[fill=white, draw=panelborder, thick, rounded corners=5pt] (0.4, 6.8) rectangle (16.6, 8.75);
-    \node[anchor=north west, font=\sffamily\bfseries\footnotesize, text=black!70] at (0.6, 8.68) {Systolic forwarding registers (to east / south neighbours)};
+    % ================= forwarding registers (one row) =================
+    \draw[fill=white, draw=panelborder, thick, rounded corners=5pt] (0.4, 6.5) rectangle (24.6, 8.1);
+    \node[anchor=north west, font=\sffamily\bfseries\small, text=black!70] at (0.6, 8.05) {Systolic forwarding registers (to east / south neighbours)};
 
-    % data row (y = 7.95)
-    \node[lbl, text=actblue, anchor=west] at (0.8, 7.95) {a\_in[7:0]};
-    \draw[thick, actblue, ->] (2.6, 7.95) -- (3.2, 7.95);
-    \node[reg, minimum width=2.4cm, minimum height=0.5cm] at (4.4, 7.95) {a\_out[7:0]};
-    \draw[thick, actblue, ->] (5.6, 7.95) -- (6.3, 7.95) node[right, font=\sffamily\scriptsize, text=actblue] {east};
+    % group 1: activations east
+    \node[lbl, text=actblue, anchor=west] at (0.8, 7.05) {a\_in[7:0]};
+    \draw[thick, actblue, ->] (2.65, 7.05) -- (3.2, 7.05);
+    \node[reg, minimum width=2.2cm, minimum height=0.5cm] at (4.3, 7.05) {a\_out[7:0]};
+    \draw[thick, actblue, ->] (5.4, 7.05) -- (6.0, 7.05) node[right, dir, text=actblue] {east};
+    % group 2: row flag east
+    \node[lbl, text=drainorange, anchor=west] at (7.0, 7.05) {a\_nd\_in};
+    \draw[thick, drainorange, ->] (8.85, 7.05) -- (9.4, 7.05);
+    \node[flg, minimum width=2.2cm, minimum height=0.5cm] at (10.5, 7.05) {a\_nd\_out};
+    \draw[thick, drainorange, ->] (11.6, 7.05) -- (12.2, 7.05) node[right, dir, text=drainorange] {east};
+    % group 3: weights south
+    \node[lbl, text=wgtgreen, anchor=west] at (13.2, 7.05) {b\_in[7:0]};
+    \draw[thick, wgtgreen, ->] (15.05, 7.05) -- (15.6, 7.05);
+    \node[reg, minimum width=2.2cm, minimum height=0.5cm] at (16.7, 7.05) {b\_out[7:0]};
+    \draw[thick, wgtgreen, ->] (17.8, 7.05) -- (18.4, 7.05) node[right, dir, text=wgtgreen] {south};
+    % group 4: column flag south
+    \node[lbl, text=drainorange, anchor=west] at (19.4, 7.05) {b\_nd\_in};
+    \draw[thick, drainorange, ->] (21.25, 7.05) -- (21.8, 7.05);
+    \node[flg, minimum width=2.2cm, minimum height=0.5cm] at (22.9, 7.05) {b\_nd\_out};
+    \draw[thick, drainorange, ->] (24.0, 7.05) -- (24.4, 7.05);
 
-    \node[lbl, text=wgtgreen, anchor=west] at (8.6, 7.95) {b\_in[7:0]};
-    \draw[thick, wgtgreen, ->] (10.4, 7.95) -- (11.0, 7.95);
-    \node[reg, minimum width=2.4cm, minimum height=0.5cm] at (12.2, 7.95) {b\_out[7:0]};
-    \draw[thick, wgtgreen, ->] (13.4, 7.95) -- (14.1, 7.95) node[right, font=\sffamily\scriptsize, text=wgtgreen] {south};
+    % ================= MAC =================
+    \draw[fill=white, draw=maccombborder, line width=1.2pt, rounded corners=6pt] (0.4, 0.35) rectangle (24.6, 6.2);
+    \node[anchor=north west, font=\sffamily\bfseries\normalsize, text=maccombborder!85!black] at (0.6, 6.1) {Operand-Isolated MAC Unit (\texttt{mac.sv}) --- 548 Cells / $2,295.36\,\mu\text{m}^2$};
 
-    % flag row (y = 7.25)
-    \node[lbl, text=drainorange, anchor=west] at (0.8, 7.25) {a\_nd\_in};
-    \draw[thick, drainorange, ->] (2.6, 7.25) -- (3.2, 7.25);
-    \node[flag, minimum width=2.4cm, minimum height=0.5cm] at (4.4, 7.25) {a\_nd\_out};
-    \draw[thick, drainorange, ->] (5.6, 7.25) -- (6.3, 7.25) node[right, font=\sffamily\scriptsize, text=drainorange] {east};
+    % inputs
+    \node[lbl, text=actblue, anchor=west] at (0.8, 5.2) {a\_in[7:0]};
+    \draw[thick, actblue, ->] (2.65, 5.2) -- (6.2, 5.2);
+    \node[lbl, text=wgtgreen, anchor=west] at (0.8, 2.0) {b\_in[7:0]};
+    \draw[thick, wgtgreen, ->] (2.65, 2.0) -- (6.2, 2.0);
+    \node[lbl, text=purple!75!black, anchor=west] at (0.8, 3.6) {mode[1:0]};
+    \draw[very thick, purple!75!black, ->] (2.65, 3.6) -- (3.0, 3.6);
 
-    \node[lbl, text=drainorange, anchor=west] at (8.6, 7.25) {b\_nd\_in};
-    \draw[thick, drainorange, ->] (10.4, 7.25) -- (11.0, 7.25);
-    \node[flag, minimum width=2.4cm, minimum height=0.5cm] at (12.2, 7.25) {b\_nd\_out};
-    \draw[thick, drainorange, ->] (13.4, 7.25) -- (14.1, 7.25) node[right, font=\sffamily\scriptsize, text=drainorange] {south};
+    % mask decoder
+    \draw[fill=gateamber, draw=gateamberborder, thick, rounded corners=4pt] (3.0, 2.7) rectangle (5.6, 4.5);
+    \node[font=\sffamily\bfseries\footnotesize] at (4.3, 4.25) {Mask Decoder};
+    \node[font=\ttfamily\scriptsize, align=left] at (4.3, 3.45) {11 $\rightarrow$ 1111\_1111\\10 $\rightarrow$ 1111\_1100\\01 $\rightarrow$ 1111\_0000\\00 $\rightarrow$ 1100\_0000};
+    \draw[thick, gateamberborder!90!black, ->] (5.6, 4.0) -- (5.9, 4.0) -- (5.9, 4.7) -- (6.2, 4.7);
+    \draw[thick, gateamberborder!90!black, ->] (5.6, 3.2) -- (5.9, 3.2) -- (5.9, 2.5) -- (6.2, 2.5);
 
-    % ---------------- MAC ----------------
-    \draw[fill=white, draw=maccombborder, line width=1.2pt, rounded corners=6pt] (0.4, 0.4) rectangle (16.6, 6.5);
-    \node[anchor=north west, font=\sffamily\bfseries\small, text=maccombborder!85!black] at (0.6, 6.4) {Operand-Isolated MAC Unit (\texttt{mac.sv}) --- 548 Cells / $2,295.36\,\mu\text{m}^2$};
-
-    % mode input and mask decoder
-    \draw[very thick, purple!75!black, ->] (-1.2, 3.6) node[left, lbl, text=purple!75!black] {mode[1:0]} -- (0.9, 3.6);
-    \draw[fill=gateamber, draw=gateamberborder, thick, rounded corners=4pt] (0.9, 2.85) rectangle (3.0, 4.35);
-    \node[font=\sffamily\bfseries\scriptsize] at (1.95, 4.12) {Mask Decoder};
-    \node[font=\ttfamily\tiny, align=left] at (1.95, 3.45) {11 $\rightarrow$ 1111\_1111\\10 $\rightarrow$ 1111\_1100\\01 $\rightarrow$ 1111\_0000\\00 $\rightarrow$ 1100\_0000};
-
-    % operand inputs into AND gates
-    \node[lbl, text=actblue, anchor=west] at (0.7, 5.1) {a\_in[7:0]};
-    \draw[thick, actblue, ->] (2.4, 5.1) -- (3.6, 5.1);
-    \node[lbl, text=wgtgreen, anchor=west] at (0.7, 2.1) {b\_in[7:0]};
-    \draw[thick, wgtgreen, ->] (2.4, 2.1) -- (3.6, 2.1);
-
-    % mask to AND gates
-    \draw[thick, gateamberborder!90!black, ->] (3.0, 4.05) -- (3.3, 4.05) -- (3.3, 4.7) -- (3.6, 4.7);
-    \draw[thick, gateamberborder!90!black, ->] (3.0, 3.15) -- (3.3, 3.15) -- (3.3, 2.5) -- (3.6, 2.5);
-
-    \node[gate, minimum width=1.3cm, minimum height=0.8cm] (anda) at (4.25, 4.9) {8b AND\\[-1pt]\texttt{\& mask}};
-    \node[gate, minimum width=1.3cm, minimum height=0.8cm] (andb) at (4.25, 2.3) {8b AND\\[-1pt]\texttt{\& mask}};
+    % AND gates
+    \node[gate, minimum width=1.7cm, minimum height=0.9cm] (anda) at (7.05, 4.95) {8b AND\\[-1pt]\texttt{\footnotesize \& mask}};
+    \node[gate, minimum width=1.7cm, minimum height=0.9cm] (andb) at (7.05, 2.25) {8b AND\\[-1pt]\texttt{\footnotesize \& mask}};
 
     % pipeline registers
-    \node[reg, font=\ttfamily\scriptsize, minimum width=1.4cm, minimum height=0.8cm] (ap0) at (6.2, 4.9) {a\_pipe0\\[1pt][7:0]};
-    \node[reg, font=\ttfamily\scriptsize, minimum width=1.4cm, minimum height=0.8cm] (bp0) at (6.2, 2.3) {b\_pipe0\\[1pt][7:0]};
-    \node[reg, font=\ttfamily\scriptsize, minimum width=1.4cm, minimum height=0.8cm] (ap1) at (8.2, 4.9) {a\_pipe1\\[1pt][7:0]};
-    \node[reg, font=\ttfamily\scriptsize, minimum width=1.4cm, minimum height=0.8cm] (bp1) at (8.2, 2.3) {b\_pipe1\\[1pt][7:0]};
+    \node[reg, font=\ttfamily\footnotesize, minimum width=1.6cm, minimum height=0.9cm] (ap0) at (9.3, 4.95) {a\_pipe0\\[0pt][7:0]};
+    \node[reg, font=\ttfamily\footnotesize, minimum width=1.6cm, minimum height=0.9cm] (bp0) at (9.3, 2.25) {b\_pipe0\\[0pt][7:0]};
+    \node[reg, font=\ttfamily\footnotesize, minimum width=1.6cm, minimum height=0.9cm] (ap1) at (11.5, 4.95) {a\_pipe1\\[0pt][7:0]};
+    \node[reg, font=\ttfamily\footnotesize, minimum width=1.6cm, minimum height=0.9cm] (bp1) at (11.5, 2.25) {b\_pipe1\\[0pt][7:0]};
     \draw[thick, ->] (anda) -- (ap0);  \draw[thick, ->] (ap0) -- (ap1);
     \draw[thick, ->] (andb) -- (bp0);  \draw[thick, ->] (bp0) -- (bp1);
 
-    % multiplier, sign extension, adder
-    \node[comb, font=\sffamily\bfseries\footnotesize, minimum width=1.7cm, minimum height=1.6cm] (mul) at (10.45, 3.6) {$8 \times 8$\\Signed\\Multiplier};
-    \draw[thick, ->] (ap1.east) -- (9.25, 4.9) -- (9.25, 4.0) -- (9.6, 4.0);
-    \draw[thick, ->] (bp1.east) -- (9.25, 2.3) -- (9.25, 3.2) -- (9.6, 3.2);
+    % multiplier
+    \node[comb, font=\sffamily\bfseries\small, minimum width=2.0cm, minimum height=1.9cm] (mul) at (14.4, 3.6) {$8 \times 8$\\Signed\\Multiplier};
+    \draw[thick, ->] (ap1.east) -- (12.85, 4.95) -- (12.85, 4.1) -- (13.4, 4.1);
+    \draw[thick, ->] (bp1.east) -- (12.85, 2.25) -- (12.85, 3.1) -- (13.4, 3.1);
 
-    \node[comb, fill=maccomb!60, font=\sffamily\scriptsize, minimum width=1.2cm, minimum height=1.0cm] (sx) at (12.4, 3.6) {Sign-Ext\\16b $\rightarrow$ 32b};
-    \draw[thick, ->] (mul) -- node[above, font=\ttfamily\tiny] {prod} (sx);
-
-    \node[comb, font=\sffamily\bfseries\small, minimum width=0.9cm, minimum height=1.2cm] (add) at (13.95, 3.6) {$+$\\[-2pt]\scriptsize 32b};
+    % sign extension and adder
+    \node[comb, fill=maccomb!60, font=\sffamily\footnotesize, minimum width=1.6cm, minimum height=1.1cm] (sx) at (16.9, 3.6) {Sign-Ext\\16b $\rightarrow$ 32b};
+    \draw[thick, ->] (mul) -- node[above, font=\ttfamily\scriptsize] {prod} (sx);
+    \node[comb, font=\sffamily\bfseries\normalsize, minimum width=1.0cm, minimum height=1.2cm] (add) at (19.0, 3.6) {$+$\\[-2pt]\footnotesize 32b};
     \draw[thick, ->] (sx) -- (add);
 
     % ping-pong accumulators
-    \node[reg, minimum width=2.2cm, minimum height=0.7cm] (acc0) at (14.1, 5.05) {acc0[31:0]};
-    \node[reg, minimum width=2.2cm, minimum height=0.7cm] (acc1) at (14.1, 2.15) {acc1[31:0]};
-    \draw[thick, ->] (add.east) ++(0,0.3) -- (14.75, 3.9) -- (14.75, 4.7);
-    \draw[thick, ->] (add.east) ++(0,-0.3) -- (14.75, 3.3) -- (14.75, 2.5);
-    \draw[thick, ->] (13.6, 4.7) -- (13.6, 4.2);
-    \draw[thick, ->] (13.6, 2.5) -- (13.6, 3.0);
+    \node[reg, minimum width=2.4cm, minimum height=0.65cm] (acc0) at (19.2, 5.0) {acc0[31:0]};
+    \node[reg, minimum width=2.4cm, minimum height=0.65cm] (acc1) at (19.2, 2.2) {acc1[31:0]};
+    \draw[thick, ->] (19.5, 3.9) -- (19.95, 3.9) -- (19.95, 4.675);
+    \draw[thick, ->] (19.5, 3.3) -- (19.95, 3.3) -- (19.95, 2.525);
+    \draw[thick, ->] (18.7, 4.675) -- (18.7, 4.2);
+    \draw[thick, ->] (18.7, 2.525) -- (18.7, 3.0);
 
     % read mux and output
-    \node[gate, fill=gateamber!70, minimum width=1.05cm, minimum height=1.4cm] (mux) at (15.97, 3.6) {Read\\MUX\\[1pt]\texttt{\tiny rd\_phase}};
-    \draw[thick, ->] (acc0.east) -- (15.7, 5.05) -- (15.7, 4.3);
-    \draw[thick, ->] (acc1.east) -- (15.7, 2.15) -- (15.7, 2.9);
-    \draw[very thick, drainorange, ->] (mux.east) -- (17.6, 3.6) node[right, lbl, text=drainorange] {c[31:0]};
+    \node[gate, fill=gateamber!70, minimum width=1.6cm, minimum height=1.8cm] (mux) at (22.0, 3.6) {Read\\MUX\\[2pt]\texttt{\scriptsize rd\_phase}};
+    \draw[thick, ->] (acc0.east) -- (21.6, 5.0) -- (21.6, 4.5);
+    \draw[thick, ->] (acc1.east) -- (21.6, 2.2) -- (21.6, 2.7);
+    \draw[very thick, drainorange, ->] (mux.east) -- (25.6, 3.6);
+    \node[lbl, text=drainorange, above] at (23.9, 3.6) {c[31:0]};
 
     % tile-done flags: OR -> dd pipeline -> bank select
-    \node[lbl, text=drainorange, anchor=west] at (0.7, 1.25) {a\_nd\_in};
-    \node[lbl, text=drainorange, anchor=west] at (0.7, 0.75) {b\_nd\_in};
-    \node[draw=drainorange, fill=gateamber, thick, circle, inner sep=1pt, font=\sffamily\bfseries\scriptsize] (or) at (3.3, 1.0) {OR};
-    \draw[thick, drainorange, ->] (2.2, 1.25) -- (or.north west);
-    \draw[thick, drainorange, ->] (2.2, 0.75) -- (or.south west);
-    \node[flag, font=\ttfamily\scriptsize, minimum width=2.0cm, minimum height=0.55cm] (ddp) at (5.4, 1.0) {dd\_pipe0/1};
-    \draw[thick, drainorange, ->] (or) -- node[above, font=\ttfamily\tiny] {dd\_in} (ddp);
-    \draw[thick, drainorange, ->] (ddp.east) -- (12.6, 1.0) -- (12.6, 2.15) -- (acc1.west);
-    \node[font=\sffamily\scriptsize, text=drainorange] at (9.8, 1.2) {bank select (flip at tile end)};
+    \node[lbl, text=drainorange, anchor=west] at (0.8, 1.22) {a\_nd\_in};
+    \node[lbl, text=drainorange, anchor=west] at (0.8, 0.74) {b\_nd\_in};
+    \node[draw=drainorange, fill=gateamber, thick, circle, inner sep=1.5pt, font=\sffamily\bfseries\footnotesize] (or) at (3.4, 0.98) {OR};
+    \draw[thick, drainorange, ->] (2.4, 1.22) -- (or.north west);
+    \draw[thick, drainorange, ->] (2.4, 0.74) -- (or.south west);
+    \node[flg, font=\ttfamily\footnotesize, minimum width=2.4cm, minimum height=0.5cm] (ddp) at (6.0, 0.98) {dd\_pipe0/1};
+    \draw[thick, drainorange, ->] (or) -- (ddp);
+    \draw[thick, drainorange, ->] (ddp.east) -- (17.6, 0.98) -- (17.6, 2.2) -- (acc1.west);
+    \node[dir, text=drainorange, above] at (12.4, 0.98) {bank select (flips at tile end)};
 
     % critical path
-    \draw[thick, red!75!black, dashed, rounded corners=4pt] (7.35, 1.65) rectangle (15.35, 5.6);
-    \node[anchor=south east, font=\sffamily\bfseries\scriptsize, text=red!75!black] at (15.35, 5.62) {Critical path: 3,411\,ps (slack 6,589\,ps)};
+    \draw[thick, red!75!black, dashed, rounded corners=4pt] (10.55, 1.55) rectangle (20.6, 5.55);
+    \node[anchor=south east, font=\sffamily\bfseries\footnotesize, text=red!75!black] at (20.6, 5.57) {Critical path: 3,411\,ps (slack 6,589\,ps)};
 \end{tikzpicture}%
 }
-\caption{Internal microarchitecture of a single Processing Element (\texttt{pe.sv}) and Operand-Isolated MAC (\texttt{mac.sv}). Placing the AND-gate bit-mask prior to \texttt{a\_pipe0}/\texttt{b\_pipe0} isolates it completely from the Stage 1-to-Accumulator critical path. Orange marks the tile-done flag logic: two forwarded flag flip-flops and the OR that selects the active accumulator bank.}
+\caption{Internal microarchitecture of a single Processing Element (\texttt{pe.sv}) and Operand-Isolated MAC (\texttt{mac.sv}). Placing the AND-gate bit-mask prior to \texttt{a\_pipe0}/\texttt{b\_pipe0} isolates it completely from the Stage 1-to-Accumulator critical path (red). Orange marks the tile-done flag logic: two forwarded flag flip-flops and the OR that selects the active accumulator bank.}
 \label{fig:pe_microarch}
 \end{figure}
 
@@ -301,7 +302,7 @@ In signed two's complement arithmetic, zeroing the MSBs of a negative $k$-bit op
 
 $$\tilde{A} = A_{k\text{-bit}} \cdot 2^{8-k}, \qquad \tilde{B} = B_{k\text{-bit}} \cdot 2^{8-k} \implies \sum (\tilde{A} \times \tilde{B}) = 2^{2(8-k)} \sum (A_{k\text{-bit}} \times B_{k\text{-bit}})$$
 
-The product is exact: $|\tilde{A}\tilde{B}| \leq 2^{14}$ fits the 16-bit signed product, and for tiles of up to 576 elements $|\text{acc}| < 2^{23.2}$, so the 32-bit accumulator never overflows in any mode. On aligned data the mask is the identity (it floors any byte to a multiple of $2^{8-k}$), which the exhaustive MAC test in Section~\ref{sec:verif} confirms. Because the scaling factor $2^{2(8-k)}$ is constant across an entire tile of uniform precision, the 32-bit accumulator sums the shifted products without accuracy loss, and the exact dot product is recovered at the array drain via a zero-cost hardwired right-shift ($\gg 0$, $\gg 4$, $\gg 8$, or $\gg 12$). Inside the $8 \times 8$ multiplier array (64 partial-product AND gates), forcing the LSBs to zero electrically silences $43.75\%$ (6-bit), $75.0\%$ (4-bit), and $93.75\%$ (2-bit) of the partial-product matrix.
+The product is exact: $|\tilde{A}\tilde{B}| \leq 2^{14}$ fits the 16-bit signed product, and for tiles of up to 576 elements $|\text{acc}| < 2^{23.2}$, so the 32-bit accumulator never overflows in any mode. On aligned data the mask is the identity (it floors any byte to a multiple of $2^{8-k}$), which the exhaustive MAC test in Section~\ref{sec:verif} confirms. Because the scaling factor $2^{2(8-k)}$ is constant across an entire tile of uniform precision, the 32-bit accumulator sums the shifted products without accuracy loss, and the exact dot product is the accumulator scaled by $2^{-2(8-k)}$ ($\gg 0$, $\gg 4$, $\gg 8$, or $\gg 12$). This scale is folded into the requantiser that already follows the array, so no shifter is added (Section~\ref{sec:contract}). Inside the $8 \times 8$ multiplier array (64 partial-product AND gates), forcing the LSBs to zero electrically silences $43.75\%$ (6-bit), $75.0\%$ (4-bit), and $93.75\%$ (2-bit) of the partial-product matrix.
 
 \begin{figure}[H]
 \centering
@@ -320,7 +321,7 @@ The product is exact: $|\tilde{A}\tilde{B}| \leq 2^{14}$ fits the 16-bit signed 
             }
         }
         \node[font=\sffamily\bfseries\footnotesize, text=pewave, align=center] at (2.1, 2.9) {64 / 64 Active\\(100\% Toggling)};
-        \node[font=\sffamily\scriptsize, align=center, text=black!80] at (2.1, 0.65) {Active Bits: \texttt{[7:0]}\\Host Shift: $\gg 0$ ($2^0$)};
+        \node[font=\sffamily\scriptsize, align=center, text=black!80] at (2.1, 0.65) {Active Bits: \texttt{[7:0]}\\Output scale: $\gg 0$ ($2^0$)};
     \end{scope}
 
     % Panel 2: 6x6 Mode
@@ -345,7 +346,7 @@ The product is exact: $|\tilde{A}\tilde{B}| \leq 2^{14}$ fits the 16-bit signed 
         }
         \node[font=\sffamily\bfseries\scriptsize, text=pewave, align=center] at (1.7, 3.3) {36/64 Active\\(56.25\%)};
         \node[font=\sffamily\scriptsize, text=black!55] at (2.7, 1.7) {28 Gated (0)};
-        \node[font=\sffamily\scriptsize, align=center, text=black!80] at (2.1, 0.65) {Active: \texttt{[7:2]}, Gated: \texttt{[1:0]}\\Host Shift: $\gg 4$ ($\div 16$)};
+        \node[font=\sffamily\scriptsize, align=center, text=black!80] at (2.1, 0.65) {Active: \texttt{[7:2]}, Gated: \texttt{[1:0]}\\Output scale: $\gg 4$ ($\div 16$)};
     \end{scope}
 
     % Panel 3: 4x4 Mode
@@ -370,7 +371,7 @@ The product is exact: $|\tilde{A}\tilde{B}| \leq 2^{14}$ fits the 16-bit signed 
         }
         \node[font=\sffamily\bfseries\tiny, text=pewave, align=center] at (1.3, 3.7) {16/64\\Active\\(25\%)};
         \node[font=\sffamily\scriptsize, text=black!55, align=center] at (2.5, 2.1) {48/64 Gated\\(75\% Frozen)};
-        \node[font=\sffamily\scriptsize, align=center, text=black!80] at (2.1, 0.65) {Active: \texttt{[7:4]}, Gated: \texttt{[3:0]}\\Host Shift: $\gg 8$ ($\div 256$)};
+        \node[font=\sffamily\scriptsize, align=center, text=black!80] at (2.1, 0.65) {Active: \texttt{[7:4]}, Gated: \texttt{[3:0]}\\Output scale: $\gg 8$ ($\div 256$)};
     \end{scope}
 
     % Panel 4: 2x2 Mode
@@ -395,13 +396,40 @@ The product is exact: $|\tilde{A}\tilde{B}| \leq 2^{14}$ fits the 16-bit signed 
         }
         \node[font=\sffamily\bfseries\tiny, text=pewave] at (0.9, 4.1) {4/64};
         \node[font=\sffamily\scriptsize, text=black!55, align=center] at (2.3, 2.5) {60/64 Gated\\(93.75\% Frozen)};
-        \node[font=\sffamily\scriptsize, align=center, text=black!80] at (2.1, 0.65) {Active: \texttt{[7:6]}, Gated: \texttt{[5:0]}\\Host Shift: $\gg 12$ ($\div 4096$)};
+        \node[font=\sffamily\scriptsize, align=center, text=black!80] at (2.1, 0.65) {Active: \texttt{[7:6]}, Gated: \texttt{[5:0]}\\Output scale: $\gg 12$ ($\div 4096$)};
     \end{scope}
 \end{tikzpicture}%
 }
 \caption{MSB-aligned operand isolation across all four precision modes inside the $8 \times 8$ multiplier partial-product matrix. Blue cells indicate active MSB partial products; grey cells indicate LSB partial products frozen at logic \texttt{0}.}
 \label{fig:precision_modes}
 \end{figure}
+
+\subsection{Compiler--Hardware Contract}
+\label{sec:contract}
+Precision scaling is split between the compiler and the array. The compiler does all the shifting in software, so the only hardware added to the datapath is the AND mask. Table~\ref{tab:contract} lists what each side guarantees.
+
+\begin{table}[H]
+\centering
+\caption{What the Compiler Promises and What the Hardware Promises}
+\label{tab:contract}
+\renewcommand{\arraystretch}{1.25}
+\begin{tabular}{p{0.47\textwidth}p{0.47\textwidth}}
+\toprule
+\textbf{Compiler / scheduler promises} & \textbf{Hardware promises} \\
+\midrule
+\textbf{MSB alignment.} Every $k$-bit operand is stored and sent as $A \cdot 2^{8-k}$: the value in the top $k$ bits, the low $(8-k)$ bits zero (e.g.\ INT4 \texttt{wwww\_0000}). No shifter exists in the array. &
+\textbf{Exact arithmetic.} In every mode each product equals $2^{2(8-k)} A B$ exactly, and the 32-bit accumulator never overflows for tiles up to 576 elements. \\
+\textbf{One mode per launch.} \texttt{mode[1:0]} is set through the CSR before a launch and is not changed until it drains. With different weight and activation widths, the mode is that of $\max(k_w, k_a)$. &
+\textbf{Mode is stable for a whole launch.} Commands are decoded only when the array is idle, and the array is cleared at each launch, so a mode change never meets operands from a previous launch. \\
+\textbf{Output scale folded into requant.} The compiler emits the requantiser bias as $b \cdot 2^{n}$ and its shift as $t + n$, with $n = s_w + s_a$. This undoes the $2^{n}$ scale exactly, with no rounding difference. &
+\textbf{LSB isolation.} The mask zeroes the low $(8-k)$ bits of both operands before \texttt{a\_pipe0}/\texttt{b\_pipe0}, even if junk bits arrive, so the unused pipeline bits and partial products never toggle. \\
+\textbf{Tile framing.} Each tile ends with a one-cycle tile-done flag, skewed by row and column like the data; tiles may be streamed back-to-back. &
+\textbf{Correct bank switching.} Each PE switches accumulator banks exactly at its own tile boundary, with random stalls, and holds the finished tile for a full tile period. \\
+\textbf{Activation width.} Until the requantiser can write $k$-bit outputs, hidden activations stay 8-bit; a layer runs in a reduced mode only when its input is already low-bit. &
+\textbf{No timing cost.} The mask and flag logic are off the critical path: 6,589\,ps slack in every mode, the same as the hardwired 8-bit array. \\
+\bottomrule
+\end{tabular}
+\end{table}
 
 \section{Functional Verification}
 \label{sec:verif}
